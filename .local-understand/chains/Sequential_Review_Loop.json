@@ -1,0 +1,192 @@
+{
+  "name": "Sequential_Review_Loop",
+  "nodes": [
+    {
+      "id": "stash-1",
+      "type": "stashInputNode",
+      "position": {
+        "x": 50,
+        "y": 250
+      },
+      "data": {
+        "stashed_node_ids": [],
+        "payload": "",
+        "input_vector": "dynamic"
+      }
+    },
+    {
+      "id": "agent-gen",
+      "type": "agentNode",
+      "position": {
+        "x": 250,
+        "y": 250
+      },
+      "data": {
+        "label": "Generator Agent",
+        "prompt": "Write a clean implementation or analysis of the following stashed code:\n{input}",
+        "system_prompt": "You are a code generator agent. Output only well-commented code snippet options.",
+        "model": "",
+        "temperature": 0.3,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "agent-audit",
+      "type": "agentNode",
+      "position": {
+        "x": 470,
+        "y": 250
+      },
+      "data": {
+        "label": "Auditor Agent",
+        "prompt": "Review the following implementation, check for correctness and edge cases:\n{input}",
+        "system_prompt": "You are an audit reviewer agent. Look for edge cases, missing errors, or logic flaws.",
+        "model": "",
+        "temperature": 0.2,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "agent-refine",
+      "type": "agentNode",
+      "position": {
+        "x": 690,
+        "y": 250
+      },
+      "data": {
+        "label": "Refiner Agent",
+        "prompt": "Refine the implementation by incorporating the review feedback:\n{input}",
+        "system_prompt": "You are a code refiner agent. Incorporate review suggestions to produce optimized production-grade code.",
+        "model": "",
+        "temperature": 0.2,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "agent-format",
+      "type": "agentNode",
+      "position": {
+        "x": 910,
+        "y": 250
+      },
+      "data": {
+        "label": "Formatter Agent",
+        "prompt": "Format the refined implementation nicely in Markdown code fences:\n{input}",
+        "system_prompt": "You are a formatter agent. Output clean markdown code blocks with syntax highlighting tags.",
+        "model": "",
+        "temperature": 0.1,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "output-1",
+      "type": "globalOutputNode",
+      "position": {
+        "x": 1130,
+        "y": 250
+      },
+      "data": {
+        "output": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-stash-1-agent-gen",
+      "source": "stash-1",
+      "target": "agent-gen",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-gen-agent-audit",
+      "source": "agent-gen",
+      "target": "agent-audit",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-audit-agent-refine",
+      "source": "agent-audit",
+      "target": "agent-refine",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-refine-agent-format",
+      "source": "agent-refine",
+      "target": "agent-format",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-format-output-1",
+      "source": "agent-format",
+      "target": "output-1",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    }
+  ]
+}

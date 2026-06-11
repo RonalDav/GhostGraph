@@ -1,0 +1,31 @@
+# Symphony local understand artifacts
+.local-understand/cache.json
+.local-understand/graph.json
+.local-understand/scan.log
+.local-understand/traces/
+
+# Ignore custom agent chains to prevent accidental commits of local work,
+# but keep the default/preset chains tracked in git.
+.local-understand/chains/*
+!.local-understand/chains/README.md
+!.local-understand/chains/Tri-furcation_Pipeline.json
+!.local-understand/chains/Sequential_Review_Loop.json
+
+# Dependencies and build outputs
+node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# Environment/secrets
+.env
+.env.local
+.env.development
+.env.production
+.env.staging
+
+# OS and IDE files
+.DS_Store
+.vscode/
+.idea/
+tasks.md

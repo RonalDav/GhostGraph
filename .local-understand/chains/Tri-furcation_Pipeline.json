@@ -1,0 +1,226 @@
+{
+  "name": "Tri-furcation_Pipeline",
+  "nodes": [
+    {
+      "id": "stash-1",
+      "type": "stashInputNode",
+      "position": {
+        "x": 50,
+        "y": 250
+      },
+      "data": {
+        "stashed_node_ids": [],
+        "payload": "",
+        "input_vector": "dynamic"
+      }
+    },
+    {
+      "id": "agent-sec",
+      "type": "agentNode",
+      "position": {
+        "x": 300,
+        "y": 100
+      },
+      "data": {
+        "label": "Security Auditor",
+        "prompt": "Analyze this code for security vulnerabilities:\n{input}",
+        "system_prompt": "You are a Security Auditor agent. Identify vulnerabilities like SQL injection, XSS, or hardcoded secrets.",
+        "model": "",
+        "temperature": 0.2,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "agent-arch",
+      "type": "agentNode",
+      "position": {
+        "x": 300,
+        "y": 250
+      },
+      "data": {
+        "label": "Architect Specialist",
+        "prompt": "Analyze this code for structural improvements and class design:\n{input}",
+        "system_prompt": "You are a software Architect. Focus on class structures, modular design, clean dependencies, and patterns.",
+        "model": "",
+        "temperature": 0.2,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "agent-ref",
+      "type": "agentNode",
+      "position": {
+        "x": 300,
+        "y": 400
+      },
+      "data": {
+        "label": "Refactor Specialist",
+        "prompt": "Suggest clean code refactoring and DRY principles for this code:\n{input}",
+        "system_prompt": "You are a Refactor Specialist. Provide actionable, clean refactored alternative snippets.",
+        "model": "",
+        "temperature": 0.2,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "agent-merge",
+      "type": "agentNode",
+      "position": {
+        "x": 580,
+        "y": 250
+      },
+      "data": {
+        "label": "Consolidator Agent",
+        "prompt": "Synthesize the following security, architectural, and refactoring reviews into a cohesive report:\n{input}",
+        "system_prompt": "You are a senior compiler agent. Summarize multiple reviews into a clean, markdown-formatted report.",
+        "model": "",
+        "temperature": 0.3,
+        "status": "idle",
+        "output": "",
+        "post_processor": "",
+        "expected_input_shape": "text"
+      }
+    },
+    {
+      "id": "output-1",
+      "type": "globalOutputNode",
+      "position": {
+        "x": 820,
+        "y": 250
+      },
+      "data": {
+        "output": ""
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-stash-1-agent-sec",
+      "source": "stash-1",
+      "target": "agent-sec",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-stash-1-agent-arch",
+      "source": "stash-1",
+      "target": "agent-arch",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-stash-1-agent-ref",
+      "source": "stash-1",
+      "target": "agent-ref",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-sec-agent-merge",
+      "source": "agent-sec",
+      "target": "agent-merge",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-arch-agent-merge",
+      "source": "agent-arch",
+      "target": "agent-merge",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-ref-agent-merge",
+      "source": "agent-ref",
+      "target": "agent-merge",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    },
+    {
+      "id": "e-agent-merge-output-1",
+      "source": "agent-merge",
+      "target": "output-1",
+      "type": "customEdge",
+      "animated": true,
+      "style": {
+        "stroke": "var(--accent-purple)",
+        "strokeWidth": 2.5
+      },
+      "markerEnd": {
+        "type": "arrowclosed",
+        "width": 20,
+        "height": 20,
+        "color": "var(--accent-purple)"
+      }
+    }
+  ]
+}

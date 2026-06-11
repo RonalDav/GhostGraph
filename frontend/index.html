@@ -1,0 +1,3945 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🕸️</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GhostGraph - Workspace Navigator</title>
+    
+    <!-- Google Fonts Outfit & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
+    
+    <!-- React Flow Stylesheet CDN -->
+    <link rel="stylesheet" href="https://esm.sh/reactflow@11/dist/style.css" />
+
+    <!-- Import Map for browser-native ESM -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18",
+        "react-dom": "https://esm.sh/react-dom@18",
+        "react-dom/client": "https://esm.sh/react-dom@18/client",
+        "reactflow": "https://esm.sh/reactflow@11.10.1?external=react,react-dom",
+        "htm": "https://esm.sh/htm"
+      }
+    }
+    </script>
+
+    <!-- Embedded CSS Theme System -->
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+      :root {
+        font-family: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+        font-weight: 400;
+
+        --bg-deep: #05060b;
+        --bg-panel: rgba(13, 17, 28, 0.75);
+        --border-color: rgba(255, 255, 255, 0.07);
+        
+        /* HSL Tailored Vibrant Palette */
+        --accent-purple: hsl(263, 90%, 65%);
+        --accent-cyan: hsl(187, 92%, 53%);
+        --accent-green: hsl(145, 84%, 58%);
+        --accent-pink: hsl(325, 95%, 62%);
+        --accent-amber: hsl(42, 95%, 55%);
+        --accent-html: #E34F26; /* HTML5 Logo Red-Orange */
+        --accent-blue: hsl(210, 95%, 60%);
+
+        /* Edge relationship colors */
+        --edge-contains: rgba(255, 255, 255, 0.12);
+        --edge-import: var(--accent-cyan);
+        --edge-semantic: var(--accent-purple);
+        --edge-tool: var(--accent-green);
+        --edge-agent: var(--accent-pink);
+        --edge-sequence: var(--accent-amber);
+        --edge-calls: hsl(165, 80%, 55%);
+        --edge-control-flow: hsl(285, 85%, 65%);
+        --edge-data-flow: hsl(345, 90%, 60%);
+        
+        --text-main: #f3f4f6;
+        --text-muted: #9ca3af;
+        --text-dark: #6b7280;
+
+        color-scheme: dark;
+        background-color: var(--bg-deep);
+        color: var(--text-main);
+      }
+
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: var(--bg-deep);
+      }
+
+      body {
+        background: radial-gradient(circle at 50% 50%, #0d0f1a 0%, var(--bg-deep) 100%);
+      }
+
+      /* Custom Scrollbars */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: rgba(0, 0, 0, 0.1);
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 4px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: var(--accent-purple);
+      }
+
+      /* Glassmorphism Panel styles */
+      .glass-panel {
+        background: var(--bg-panel);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+
+      .glass-panel:hover {
+        border-color: rgba(139, 92, 246, 0.2);
+        box-shadow: 0 8px 32px 0 rgba(139, 92, 246, 0.05);
+      }
+
+      /* React Flow Node overrides */
+      .react-flow__node-dotNode {
+        border-radius: 50% !important;
+        background: var(--node-color, var(--accent-purple));
+        box-shadow: 0 0 10px var(--node-color, var(--accent-purple));
+        width: 14px !important;
+        height: 14px !important;
+        border: 2px solid #fff !important;
+        transition: all 0.25s ease;
+        cursor: pointer;
+      }
+
+      .react-flow__node-dotNode:hover, .react-flow__node-dotNode.selected {
+        transform: scale(1.5);
+        box-shadow: 0 0 20px var(--node-color, var(--accent-purple)), 0 0 35px var(--node-color, var(--accent-purple));
+        z-index: 1000;
+      }
+
+      .react-flow__edge-path {
+        stroke-width: 2.5;
+        transition: stroke-width 0.2s ease, stroke 0.2s ease;
+      }
+
+      .react-flow__edge.selected .react-flow__edge-path {
+        stroke-width: 4;
+        stroke: var(--accent-purple) !important;
+      }
+
+      .pulse-glow {
+        animation: pulse 2s infinite alternate;
+      }
+
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 8px rgba(139, 92, 246, 0.4);
+        }
+        100% {
+          box-shadow: 0 0 20px rgba(139, 92, 246, 0.8), 0 0 30px rgba(139, 92, 246, 0.4);
+        }
+      }
+
+      .mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="module">
+      import React, { useState, useEffect, useCallback, useMemo } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import ReactFlow, {
+        Background,
+        Controls,
+        MiniMap,
+        useNodesState,
+        useEdgesState,
+        Handle,
+        Position,
+        MarkerType,
+        addEdge,
+        getBezierPath,
+      } from 'reactflow';
+      import htm from 'htm';
+
+      // Bind htm to React.createElement
+      const html = htm.bind(React.createElement);
+      const BACKEND_URL = 'http://127.0.0.1:8080';
+
+      // Inline SVGs for lightweight browser-native rendering
+      const PlayIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>`;
+      const DatabaseIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg>`;
+      const CpuIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"></rect><rect width="6" height="6" x="9" y="9" rx="1"></rect><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 15h3M1 9h3M1 15h3"></path></svg>`;
+      const SlidersIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"></line><line x1="4" x2="4" y1="10" y2="3"></line><line x1="12" x2="12" y1="21" y2="12"></line><line x1="12" x2="12" y1="8" y2="3"></line><line x1="20" x2="20" y1="21" y2="16"></line><line x1="20" x2="20" y1="12" y2="3"></line><line x1="2" x2="6" y1="14" y2="14"></line><line x1="10" x2="14" y1="8" y2="8"></line><line x1="18" x2="22" y1="16" y2="16"></line></svg>`;
+      const AlertCircleIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>`;
+      const RefreshCwIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path><path d="M16 16h5v5"></path></svg>`;
+      const ActivityIcon = () => html`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>`;
+      const InfoIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>`;
+      const SendIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" x2="11" y1="2" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>`;
+      const SaveIcon = () => html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>`;
+
+      // Custom dot-node component with handles centered and hidden
+      const DotNode = ({ data, selected }) => {
+        let typeColor = 'var(--accent-purple)';
+        if (data.type === 'module') typeColor = 'var(--accent-cyan)';
+        else if (data.type === 'directory') typeColor = 'var(--accent-amber)';
+        else if (data.type === 'struct' || data.type === 'class') typeColor = 'var(--accent-amber)';
+        else if (data.type === 'agent') typeColor = 'var(--accent-pink)';
+        else if (data.type === 'tool') typeColor = 'var(--accent-green)';
+
+        let color = typeColor;
+        if (data.language === 'html') {
+          color = 'var(--accent-html)';
+        } else if (data.language === 'lua') {
+          color = 'var(--accent-blue)';
+        }
+
+        const borderStyle = data.type === 'external'
+          ? `2px dashed ${typeColor}`
+          : (data.type === 'missing_file'
+              ? `2px dotted hsl(0,0%,50%)`
+              : (data.type === 'directory'
+                  ? `2px solid ${typeColor}`
+                  : (data.language === 'html' || data.language === 'lua'
+                      ? `3px solid ${typeColor}`
+                      : '2px solid #ffffff')));
+
+        const size = data.type === 'directory' ? '18px' : '14px';
+        const borderRadius = data.type === 'directory' ? '4px' : '50%';
+
+        const showLabel = data.showLabels && (selected || data.isExpanded);
+
+        return html`
+          <div
+            style=${{
+              width: size,
+              height: size,
+              borderRadius: borderRadius,
+              background: data.type === 'missing_file' ? 'transparent' : color,
+              boxShadow: selected 
+                ? `0 0 20px ${color}, 0 0 40px ${color}` 
+                : `0 0 10px ${color}`,
+              border: borderStyle,
+              cursor: 'pointer',
+              position: 'relative'
+            }}
+          >
+            <${Handle}
+              type="target"
+              position=${Position.Top}
+              style=${{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, pointerEvents: 'none' }}
+            />
+            <${Handle}
+              type="source"
+              position=${Position.Bottom}
+              style=${{ top: '50%', left: '50%', transform: 'translate(-50%, -50%)', opacity: 0, pointerEvents: 'none' }}
+            />
+            ${showLabel && html`
+              <div
+                style=${{
+                  position: 'absolute',
+                  bottom: '100%',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  marginBottom: '8px',
+                  whiteSpace: 'nowrap',
+                  fontSize: '10px',
+                  fontWeight: 600,
+                  color: '#ffffff',
+                  background: 'rgba(13, 17, 28, 0.95)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  padding: '2px 6px',
+                  borderRadius: '4px',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.5)',
+                  pointerEvents: 'none',
+                  zIndex: 100
+                }}
+              >
+                ${data.label}
+              </div>
+            `}
+          </div>
+        `;
+      };
+
+      // Custom Chaining Edge with Inline Delete & Warnings
+      const CustomChainingEdge = (props) => {
+        try {
+          const {
+            id,
+            sourceX,
+            sourceY,
+            targetX,
+            targetY,
+            sourcePosition,
+            targetPosition,
+            style = {},
+            markerEnd,
+            data
+          } = props;
+
+          if (
+            sourceX === undefined || sourceX === null || isNaN(sourceX) ||
+            sourceY === undefined || sourceY === null || isNaN(sourceY) ||
+            targetX === undefined || targetX === null || isNaN(targetX) ||
+            targetY === undefined || targetY === null || isNaN(targetY)
+          ) {
+            return null;
+          }
+
+          const [edgePath, labelX, labelY] = getBezierPath({
+            sourceX,
+            sourceY,
+            sourcePosition,
+            targetX,
+            targetY,
+            targetPosition,
+          });
+
+          const onDelete = (e) => {
+            e.stopPropagation();
+            if (window.deleteChainEdge) {
+              window.deleteChainEdge(id);
+            }
+          };
+
+          const hasWarning = data && data.warning;
+          const strokeColor = hasWarning ? '#fb923c' : (style.stroke || 'var(--accent-purple)');
+          const edgeStrokeWidth = style.strokeWidth || 2.5;
+
+          const pathStyle = {
+            ...style,
+            stroke: strokeColor,
+            strokeWidth: edgeStrokeWidth,
+            strokeDasharray: hasWarning ? '5,5' : 'none'
+          };
+
+          return html`
+            <g className="react-flow__edge">
+              <path
+                id=${id}
+                className="react-flow__edge-path"
+                d=${edgePath}
+                markerEnd=${markerEnd}
+                style=${pathStyle}
+              />
+              ${hasWarning && html`
+                <foreignObject
+                  width="110"
+                  height="22"
+                  x=${labelX - 55}
+                  y=${labelY - 32}
+                  requiredExtensions="http://www.w3.org/1999/xhtml"
+                >
+                  <div style=${{
+                    background: '#fb923c',
+                    color: '#000',
+                    fontSize: '8px',
+                    fontWeight: 'bold',
+                    padding: '2px 4px',
+                    borderRadius: '3px',
+                    textAlign: 'center',
+                    border: '1px solid #fff',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis'
+                  }} title=${data.warning}>
+                    ⚠️ Shape Mismatch
+                  </div>
+                </foreignObject>
+              `}
+              <foreignObject
+                width="20"
+                height="20"
+                x=${labelX - 10}
+                y=${labelY - 10}
+                className="edge-eraser"
+                requiredExtensions="http://www.w3.org/1999/xhtml"
+              >
+                <div
+                  onClick=${onDelete}
+                  style=${{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center',
+                    width: '18px',
+                    height: '18px',
+                    background: 'rgba(239, 68, 68, 0.95)',
+                    color: '#fff',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    borderRadius: '50%',
+                    cursor: 'pointer',
+                    fontSize: '11px',
+                    fontWeight: 'bold',
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                    transition: 'transform 0.1s ease',
+                    userSelect: 'none'
+                  }}
+                  title="Delete Connection"
+                  onMouseEnter=${(e) => e.target.style.transform = 'scale(1.15)'}
+                  onMouseLeave=${(e) => e.target.style.transform = 'scale(1)'}
+                >
+                  ×
+                </div>
+              </foreignObject>
+            </g>
+          `;
+        } catch (err) {
+          console.error("Error in CustomChainingEdge:", err);
+          return null;
+        }
+      };
+
+      // Custom StashInputNode component
+      const StashInputNode = ({ data }) => {
+        try {
+          const stashed = data?.stashed_node_ids || [];
+          const vector = data?.input_vector || 'static';
+          return html`
+            <div
+              className="glass-panel"
+              style=${{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: '1.5px dashed var(--accent-cyan)',
+                width: '160px',
+                background: 'rgba(5, 6, 11, 0.95)',
+                color: '#fff',
+                fontSize: '12px',
+                position: 'relative',
+                boxSizing: 'border-box'
+              }}
+            >
+              <div style=${{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '4px' }}>
+                <div style=${{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
+                  <span style=${{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-cyan)', flexShrink: 0 }}></span>
+                  <strong style=${{ textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '9px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Stash</strong>
+                </div>
+                <span style=${{ fontSize: '8px', textTransform: 'uppercase', background: 'rgba(56, 189, 248, 0.15)', color: 'var(--accent-cyan)', padding: '1px 3px', borderRadius: '2px', fontWeight: 'bold', flexShrink: 0 }}>
+                  ${vector}
+                </span>
+              </div>
+              <div style=${{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '120px', overflowY: 'auto' }}>
+                ${vector === 'dynamic' ? html`
+                  <div style=${{ color: 'var(--text-muted)', fontSize: '9px', fontStyle: 'italic', padding: '4px 0', whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                    Inherits main map active stash at runtime
+                  </div>
+                ` : (stashed.length > 0 ? stashed.map(id => html`
+                  <div key=${id} className="mono" style=${{ fontSize: '9px', background: 'rgba(255,255,255,0.05)', padding: '2px 4px', borderRadius: '3px', wordBreak: 'break-all', whiteSpace: 'normal' }}>
+                    ${id}
+                  </div>
+                `) : html`<span style=${{ color: 'var(--text-dark)', fontSize: '9px' }}>Empty</span>`)}
+              </div>
+              <${Handle}
+                type="source"
+                position=${Position.Right}
+                style=${{ background: 'var(--accent-cyan)', width: '8px', height: '8px' }}
+              />
+            </div>
+          `;
+        } catch (err) {
+          console.error("Error rendering StashInputNode:", err);
+          return null;
+        }
+      };
+
+      // Custom GlobalOutputNode component
+      const GlobalOutputNode = ({ data, selected }) => {
+        try {
+          const output = data?.output || 'No outputs collected.';
+          return html`
+            <div
+              className="glass-panel"
+              style=${{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: selected ? '2px solid var(--accent-green)' : '1.5px dashed var(--accent-green)',
+                width: '160px',
+                background: 'rgba(5, 6, 11, 0.95)',
+                color: '#fff',
+                fontSize: '12px',
+                position: 'relative',
+                boxSizing: 'border-box'
+              }}
+            >
+              <${Handle}
+                type="target"
+                position=${Position.Left}
+                style=${{ background: 'var(--accent-green)', width: '8px', height: '8px' }}
+              />
+              <div style=${{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '4px' }}>
+                 <span style=${{ width: '6px', height: '6px', borderRadius: '50%', background: 'var(--accent-green)', flexShrink: 0 }}></span>
+                 <strong style=${{ textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '9px' }}>Output</strong>
+              </div>
+              <div style=${{ fontSize: '9px', background: 'rgba(0,0,0,0.25)', padding: '5px', borderRadius: '4px', border: '1px solid var(--border-color)', maxHeight: '180px', overflowY: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace' }}>
+                ${output}
+              </div>
+            </div>
+          `;
+        } catch (err) {
+          console.error("Error rendering GlobalOutputNode:", err);
+          return null;
+        }
+      };
+
+      // Custom AgentNode component
+      const AgentNode = ({ id, data, selected }) => {
+        try {
+          const status = data?.status || 'idle';
+          let statusColor = 'var(--text-dark)';
+          if (status === 'running') statusColor = 'var(--accent-pink)';
+          else if (status === 'completed') statusColor = 'var(--accent-green)';
+          else if (status === 'error') statusColor = '#f87171';
+
+          const shapeBadge = data?.expected_input_shape === 'json' ? html`
+            <span style=${{ fontSize: '7px', textTransform: 'uppercase', color: 'var(--accent-amber)', fontWeight: 800, padding: '1px 3px', borderRadius: '2px', background: 'rgba(245, 158, 11, 0.15)', flexShrink: 0 }}>
+              JSON In
+            </span>
+          ` : null;
+
+          return html`
+            <div
+              className="glass-panel"
+              style=${{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: selected ? '2px solid var(--accent-purple)' : '1.5px solid var(--border-color)',
+                width: '160px',
+                background: 'rgba(13, 17, 28, 0.95)',
+                color: '#fff',
+                fontSize: '12px',
+                position: 'relative',
+                boxShadow: selected ? '0 0 10px rgba(139, 92, 246, 0.2)' : 'none',
+                boxSizing: 'border-box'
+              }}
+            >
+              <${Handle}
+                type="target"
+                position=${Position.Left}
+                style=${{ background: 'var(--accent-purple)', width: '8px', height: '8px' }}
+              />
+              
+              <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '6px', gap: '4px' }}>
+                <span style=${{ fontWeight: 700, color: 'var(--accent-purple)', fontSize: '10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>${data?.label || 'Agent'}</span>
+                <div style=${{ display: 'flex', gap: '3px', alignItems: 'center', flexShrink: 0 }}>
+                  ${shapeBadge}
+                  <span style=${{ fontSize: '8px', textTransform: 'uppercase', color: statusColor, fontWeight: 800, padding: '1px 3px', borderRadius: '2px', background: 'rgba(255,255,255,0.04)' }}>
+                    ${status}
+                  </span>
+                </div>
+              </div>
+              
+              <div style=${{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style=${{ fontSize: '9px', color: 'var(--text-muted)', whiteSpace: 'normal', wordBreak: 'break-word' }}>
+                  Prompt: ${data?.prompt || 'None'}
+                </div>
+                ${data?.model && html`
+                  <div style=${{ fontSize: '8px', color: 'var(--text-dark)', wordBreak: 'break-all', whiteSpace: 'normal' }}>
+                    Model: ${data.model}
+                  </div>
+                `}
+                ${data?.output && html`
+                  <div style=${{ fontSize: '9px', background: 'rgba(0,0,0,0.25)', padding: '5px', borderRadius: '4px', border: '1px solid var(--border-color)', maxHeight: '120px', overflowY: 'auto', marginTop: '4px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace' }}>
+                    ${data.output}
+                  </div>
+                `}
+              </div>
+              
+              <${Handle}
+                type="source"
+                position=${Position.Right}
+                style=${{ background: 'var(--accent-pink)', width: '8px', height: '8px' }}
+              />
+            </div>
+          `;
+        } catch (err) {
+          console.error("Error rendering AgentNode:", err);
+          return null;
+        }
+      };
+
+      // Custom TextSlicerNode component
+      const TextSlicerNode = ({ data, selected }) => {
+        try {
+          const sliceType = data?.slice_type || 'delim';
+          const rule = data?.rule || 'None';
+          const output = data?.output || '';
+
+          return html`
+            <div
+              className="glass-panel"
+              style=${{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: selected ? '2px solid #fb923c' : '1.5px dashed #fb923c',
+                width: '160px',
+                background: 'rgba(12, 9, 7, 0.95)',
+                color: '#fff',
+                fontSize: '12px',
+                position: 'relative',
+                boxSizing: 'border-box'
+              }}
+            >
+              <${Handle}
+                type="target"
+                position=${Position.Left}
+                style=${{ background: '#fb923c', width: '8px', height: '8px' }}
+              />
+              <div style=${{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '4px' }}>
+                <div style=${{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
+                  <span style=${{ width: '6px', height: '6px', borderRadius: '50%', background: '#fb923c', flexShrink: 0 }}></span>
+                  <strong style=${{ textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '9px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Slicer</strong>
+                </div>
+                <span style=${{ fontSize: '8px', textTransform: 'uppercase', background: 'rgba(251, 146, 60, 0.15)', color: '#fb923c', padding: '1px 3px', borderRadius: '2px', fontWeight: 'bold', flexShrink: 0 }}>
+                  ${sliceType}
+                </span>
+              </div>
+              <div style=${{ fontSize: '9px', color: 'var(--text-muted)', whiteSpace: 'normal', wordBreak: 'break-all' }}>
+                Rule: <code style=${{ color: '#fb923c' }}>${rule}</code>
+              </div>
+              ${output && html`
+                <div style=${{ fontSize: '9px', background: 'rgba(0,0,0,0.25)', padding: '5px', borderRadius: '4px', border: '1px solid var(--border-color)', maxHeight: '80px', overflowY: 'auto', marginTop: '4px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace' }}>
+                  ${output}
+                </div>
+              `}
+              <${Handle}
+                type="source"
+                position=${Position.Right}
+                style=${{ background: '#fb923c', width: '8px', height: '8px' }}
+              />
+            </div>
+          `;
+        } catch (err) {
+          console.error("Error rendering TextSlicerNode:", err);
+          return null;
+        }
+      };
+
+      // Custom ContextPadderNode component
+      const ContextPadderNode = ({ data, selected }) => {
+        try {
+          const padFormat = data?.pad_format || 'md';
+          const languageTag = data?.language_tag || 'python';
+          const output = data?.output || '';
+
+          return html`
+            <div
+              className="glass-panel"
+              style=${{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                border: selected ? '2px solid #facc15' : '1.5px dashed #facc15',
+                width: '160px',
+                background: 'rgba(12, 12, 7, 0.95)',
+                color: '#fff',
+                fontSize: '12px',
+                position: 'relative',
+                boxSizing: 'border-box'
+              }}
+            >
+              <${Handle}
+                type="target"
+                position=${Position.Left}
+                style=${{ background: '#facc15', width: '8px', height: '8px' }}
+              />
+              <div style=${{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', marginBottom: '8px', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: '4px' }}>
+                <div style=${{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}>
+                  <span style=${{ width: '6px', height: '6px', borderRadius: '50%', background: '#facc15', flexShrink: 0 }}></span>
+                  <strong style=${{ textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: '9px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Padder</strong>
+                </div>
+                <span style=${{ fontSize: '8px', textTransform: 'uppercase', background: 'rgba(250, 204, 21, 0.15)', color: '#facc15', padding: '1px 3px', borderRadius: '2px', fontWeight: 'bold', flexShrink: 0 }}>
+                  ${padFormat}
+                </span>
+              </div>
+              <div style=${{ fontSize: '9px', color: 'var(--text-muted)' }}>
+                Language: <code style=${{ color: '#facc15' }}>${languageTag}</code>
+              </div>
+              ${output && html`
+                <div style=${{ fontSize: '9px', background: 'rgba(0,0,0,0.25)', padding: '5px', borderRadius: '4px', border: '1px solid var(--border-color)', maxHeight: '80px', overflowY: 'auto', marginTop: '4px', whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: 'monospace' }}>
+                  ${output}
+                </div>
+              `}
+              <${Handle}
+                type="source"
+                position=${Position.Right}
+                style=${{ background: '#facc15', width: '8px', height: '8px' }}
+              />
+            </div>
+          `;
+        } catch (err) {
+          console.error("Error rendering ContextPadderNode:", err);
+          return null;
+        }
+      };
+
+      // Spring physics directed layout engine (max 100 iterations)
+      const computeForceDirectedLayout = (rawNodes, rawEdges, existingNodes = [], iterations = 90) => {
+        const width = 1600;
+        const height = 1200;
+
+        const existingPosMap = new Map();
+        if (Array.isArray(existingNodes)) {
+          existingNodes.forEach(node => {
+            if (node.position && node.position.x !== undefined && node.position.y !== undefined) {
+              existingPosMap.set(node.id, node.position);
+            }
+          });
+        }
+
+        let nodes = rawNodes.map((n, i) => {
+          const existingPos = existingPosMap.get(n.id);
+          if (existingPos) {
+            return {
+              ...n,
+              x: existingPos.x,
+              y: existingPos.y,
+              vx: 0,
+              vy: 0
+            };
+          }
+
+          if (n.position && n.position.x !== undefined && n.position.y !== undefined) {
+            return {
+              ...n,
+              x: n.position.x,
+              y: n.position.y,
+              vx: 0,
+              vy: 0
+            };
+          }
+
+          // Try to position near parent/connected node that is already placed
+          let parentPos = null;
+          const connectedEdge = rawEdges.find(e => 
+            (e.source === n.id && existingPosMap.has(e.target)) || 
+            (e.target === n.id && existingPosMap.has(e.source))
+          );
+          if (connectedEdge) {
+            const otherId = connectedEdge.source === n.id ? connectedEdge.target : connectedEdge.source;
+            parentPos = existingPosMap.get(otherId);
+          }
+
+          if (parentPos) {
+            const angle = Math.random() * 2 * Math.PI;
+            const offset = 100 + Math.random() * 50;
+            return {
+              ...n,
+              x: parentPos.x + offset * Math.cos(angle),
+              y: parentPos.y + offset * Math.sin(angle),
+              vx: 0,
+              vy: 0
+            };
+          }
+
+          const angle = (i / (rawNodes.length || 1)) * 2 * Math.PI;
+          const radius = 250 + Math.random() * 150;
+          return {
+            ...n,
+            x: width / 2 + radius * Math.cos(angle),
+            y: height / 2 + radius * Math.sin(angle),
+            vx: 0,
+            vy: 0
+          };
+        });
+
+        const k = Math.sqrt((width * height) / (nodes.length || 1)) * 1.2;
+
+        for (let iter = 0; iter < iterations; iter++) {
+          for (let i = 0; i < nodes.length; i++) {
+            const u = nodes[i];
+            for (let j = 0; j < nodes.length; j++) {
+              if (i === j) continue;
+              const v = nodes[j];
+              const dx = u.x - v.x;
+              const dy = u.y - v.y;
+              const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+              if (dist < 480) { // increased repulsive force range
+                const force = (k * k) / dist;
+                u.vx += (dx / dist) * force * 0.5;
+                u.vy += (dy / dist) * force * 0.5;
+              }
+            }
+          }
+
+          rawEdges.forEach(edge => {
+            const s = nodes.find(n => n.id === edge.source);
+            const t = nodes.find(n => n.id === edge.target);
+            if (s && t) {
+              const dx = t.x - s.x;
+              const dy = t.y - s.y;
+              const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+              const force = (dist * dist) / (k * 1.5); // reduced attractive force for more stretching
+              const fx = (dx / dist) * force * 0.2;
+              const fy = (dy / dist) * force * 0.2;
+
+              s.vx += fx;
+              s.vy += fy;
+              t.vx -= fx;
+              t.vy -= fy;
+            }
+          });
+
+          nodes.forEach(u => {
+            const dx = width / 2 - u.x;
+            const dy = height / 2 - u.y;
+            u.vx += dx * 0.03; // weaker center gravity to allow spread
+            u.vy += dy * 0.03;
+          });
+
+          nodes.forEach(u => {
+            const maxSpeed = 25;
+            const speed = Math.sqrt(u.vx * u.vx + u.vy * u.vy) || 1;
+            if (speed > maxSpeed) {
+              u.vx = (u.vx / speed) * maxSpeed;
+              u.vy = (u.vy / speed) * maxSpeed;
+            }
+            u.x += u.vx;
+            u.y += u.vy;
+            u.vx *= 0.75;
+            u.vy *= 0.75;
+          });
+        }
+
+        return nodes.map(n => ({
+          id: n.id,
+          type: 'dotNode',
+          position: { x: n.x, y: n.y },
+          data: { ...n }
+        }));
+      };
+
+      function App() {
+        const [activeTab, setActiveTab] = useState('codeMap');
+
+        // Code Map State
+        const [nodes, setNodes, onNodesChange] = useNodesState([]);
+        const [edges, setEdges, onEdgesChange] = useEdgesState([]);
+        const nodesRef = React.useRef([]);
+        useEffect(() => {
+          nodesRef.current = nodes;
+        }, [nodes]);
+
+        // Chain Builder State
+        const [chainNodes, setChainNodes, onChainNodesChange] = useNodesState([]);
+        const [chainEdges, setChainEdges, onChainEdgesChange] = useEdgesState([]);
+        
+        const [repoDir, setRepoDir] = useState('.');
+        const [provider, setProvider] = useState('vllm');
+        const [apiUrl, setApiUrl] = useState('http://127.0.0.1:8000/v1/chat/completions');
+        const [model, setModel] = useState('Qwen/Qwen2.5-Coder-7B-Instruct');
+        const [apiKey, setApiKey] = useState('');
+        const [tracePath, setTracePath] = useState('');
+        const [forceScan, setForceScan] = useState(false);
+        const [selectedNodes, setSelectedNodes] = useState([]);
+        const [activeStash, setActiveStash] = useState([]);
+        const [agentProfile, setAgentProfile] = useState('Architect');
+        const [agentPrompt, setAgentPrompt] = useState('');
+        const [agentOutput, setAgentOutput] = useState('');
+        
+        const [loading, setLoading] = useState(false);
+        const [statusMsg, setStatusMsg] = useState({ type: 'info', text: 'Ready' });
+        const [hoveredNode, setHoveredNode] = useState(null);
+        const [isInspectorCollapsed, setIsInspectorCollapsed] = useState(false);
+        const [isStashCollapsed, setIsStashCollapsed] = useState(false);
+        
+        const [filterCode, setFilterCode] = useState(true);
+        const [filterAgent, setFilterAgent] = useState(true);
+        const [filterTool, setFilterTool] = useState(true);
+        const [filterExternal, setFilterExternal] = useState(true);
+        const [filterMissing, setFilterMissing] = useState(true);
+        const [llmCallCount, setLlmCallCount] = useState(0);
+        const [enrichingNodeIds, setEnrichingNodeIds] = useState(new Set());
+        const [rawGraph, setRawGraph] = useState({ nodes: [], edges: [] });
+        const [expandedNodeIds, setExpandedNodeIds] = useState(new Set());
+        const [exploreOnClick, setExploreOnClick] = useState(true);
+        const [layoutIterations, setLayoutIterations] = useState(90);
+        const [showNodeLabels, setShowNodeLabels] = useState(true);
+        const [searchQuery, setSearchQuery] = useState('');
+        const [searchResults, setSearchResults] = useState([]);
+        const [scanLogs, setScanLogs] = useState([]);
+        const [reactFlowInstance, setReactFlowInstance] = useState(null);
+
+        // Chain states
+        const [savedChains, setSavedChains] = useState([]);
+        const [selectedChainName, setSelectedChainName] = useState('');
+        const [maxHops, setMaxHops] = useState(5);
+        const [steerPrompt, setSteerPrompt] = useState('');
+
+        const nodeTypes = useMemo(() => ({
+          dotNode: DotNode,
+          stashInputNode: StashInputNode,
+          agentNode: AgentNode,
+          globalOutputNode: GlobalOutputNode,
+          textSlicerNode: TextSlicerNode,
+          contextPadderNode: ContextPadderNode
+        }), []);
+
+        const edgeTypes = useMemo(() => ({
+          customEdge: CustomChainingEdge
+        }), []);
+
+        useEffect(() => {
+          window.deleteChainEdge = (edgeId) => {
+            setChainEdges((eds) => eds.filter((e) => e.id !== edgeId));
+            setStatusMsg({ type: 'success', text: 'Removed connection' });
+          };
+          return () => {
+            window.deleteChainEdge = null;
+          };
+        }, [setChainEdges]);
+
+        const chainEdgesWithWarnings = useMemo(() => {
+          return chainEdges.map(edge => {
+            const sourceNode = chainNodes.find(n => n.id === edge.source);
+            const targetNode = chainNodes.find(n => n.id === edge.target);
+            if (!sourceNode || !targetNode) return edge;
+
+            // Compute output shape of source
+            let sourceOutput = 'text';
+            if (sourceNode.type === 'agentNode') {
+              sourceOutput = sourceNode.data?.post_processor === 'clean_json' ? 'json' : 'text';
+            } else if (sourceNode.type === 'stashInputNode' || sourceNode.type === 'textSlicerNode' || sourceNode.type === 'contextPadderNode') {
+              sourceOutput = 'text';
+            }
+
+            // Compute expected input of target
+            let targetInput = 'text';
+            if (targetNode.type === 'agentNode') {
+              targetInput = targetNode.data?.expected_input_shape || 'text';
+            } else if (targetNode.type === 'textSlicerNode' || targetNode.type === 'contextPadderNode') {
+              targetInput = 'text';
+            }
+
+            if (sourceOutput !== targetInput) {
+              return {
+                ...edge,
+                data: {
+                  ...edge.data,
+                  warning: `Shape mismatch: source outputs ${sourceOutput.toUpperCase()} but target expects ${targetInput.toUpperCase()}`
+                }
+              };
+            }
+            return edge;
+          });
+        }, [chainNodes, chainEdges]);
+
+        // Dynamic presets trigger when provider changes
+        const handleProviderChange = (newProvider) => {
+          setProvider(newProvider);
+          if (newProvider === 'vllm') {
+            setApiUrl('http://127.0.0.1:8000/v1/chat/completions');
+            setModel('Qwen/Qwen2.5-Coder-7B-Instruct');
+          } else if (newProvider === 'ollama') {
+            setApiUrl('http://127.0.0.1:11434/api/generate');
+            setModel('qwen2.5-coder');
+          } else if (newProvider === 'public') {
+            setApiUrl('https://api.openai.com/v1/chat/completions');
+            setModel('gpt-4o-mini');
+          }
+        };
+
+        const fetchGraph = useCallback(async (msgText = 'Graph loaded') => {
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/graph`);
+            if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+            const data = await res.json();
+            
+            setRawGraph(data || { nodes: [], edges: [] });
+            setLayoutIterations(90);
+            setStatusMsg({ type: 'success', text: msgText });
+          } catch (err) {
+            console.error(err);
+            setStatusMsg({ type: 'error', text: `Failed to fetch graph: ${err.message}` });
+          }
+        }, [setLayoutIterations]);
+
+        const loadChainList = useCallback(async () => {
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/chains/list`);
+            if (!res.ok) throw new Error('Failed to load chains list');
+            const data = await res.json();
+            setSavedChains(data.chains || []);
+          } catch (err) {
+            console.error(err);
+          }
+        }, []);
+
+        const fetchScanLogs = useCallback(async () => {
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/scan/logs`);
+            if (!res.ok) throw new Error(`HTTP Error: ${res.status}`);
+            const data = await res.json();
+            setScanLogs(data.logs || []);
+          } catch (err) {
+            console.error("Failed to fetch scan logs:", err);
+          }
+        }, []);
+
+        useEffect(() => {
+          fetchGraph();
+          loadChainList();
+          fetchScanLogs();
+        }, [fetchGraph, loadChainList, fetchScanLogs]);
+
+        useEffect(() => {
+          if (activeTab !== 'codeMap') return;
+          let rawNodes = rawGraph.nodes || [];
+          let rawEdges = rawGraph.edges || [];
+
+          // 1. Build directory structure dynamically
+          const folders = new Map();
+          const folderEdges = [];
+
+          rawNodes.forEach(node => {
+            if (!node.filepath) return;
+            const parts = node.filepath.split('/');
+            if (parts.length <= 1) return;
+
+            let currentPath = '';
+            for (let i = 0; i < parts.length - 1; i++) {
+              currentPath = currentPath ? `${currentPath}/${parts[i]}` : parts[i];
+              if (!folders.has(currentPath)) {
+                folders.set(currentPath, {
+                  id: `dir:${currentPath}`,
+                  label: parts[i],
+                  type: 'directory',
+                  filepath: currentPath,
+                  goal: `Folder directory containing modules in '${currentPath}'.`,
+                  enriched: true
+                });
+              }
+            }
+          });
+
+          // Link directories (parent folder -> child folder)
+          folders.forEach((folder, path) => {
+            const parts = path.split('/');
+            if (parts.length > 1) {
+              const parentPath = parts.slice(0, -1).join('/');
+              folderEdges.push({
+                id: `dir-edge:${parentPath}->${path}`,
+                source: `dir:${parentPath}`,
+                target: `dir:${path}`,
+                type: 'contains'
+              });
+            }
+          });
+
+          // Link directories to modules
+          rawNodes.forEach(node => {
+            if (node.type !== 'module' || !node.filepath) return;
+            const parts = node.filepath.split('/');
+            if (parts.length > 1) {
+              const parentPath = parts.slice(0, -1).join('/');
+              folderEdges.push({
+                id: `dir-mod-edge:${parentPath}->${node.id}`,
+                source: `dir:${parentPath}`,
+                target: node.id,
+                type: 'contains'
+              });
+            }
+          });
+
+          const dirNodes = Array.from(folders.values());
+          const combinedNodes = [...rawNodes, ...dirNodes];
+          const combinedEdges = [...rawEdges, ...folderEdges];
+
+          // 2. Filter nodes based on user checkboxes (directories are structural, keep always visible)
+          let filteredNodes = combinedNodes.filter(n => {
+            if (n.type === 'directory') return true;
+            if (n.type === 'agent') return filterAgent;
+            if (n.type === 'tool') return filterTool;
+            if (n.type === 'external') return filterExternal;
+            if (n.type === 'missing_file') return filterMissing;
+            return filterCode;
+          });
+
+          let filteredNodeIds = new Set(filteredNodes.map(n => n.id));
+          
+          // parentMap helper for level-of-detail edge aggregation
+          const parentMap = new Map();
+          combinedEdges.forEach(edge => {
+            if (edge.type === 'contains') {
+              parentMap.set(edge.target, edge.source);
+            }
+          });
+
+          // 3. Apply Drill-down / Explore on Click Filter
+          const visibleNodeIds = new Set();
+          if (exploreOnClick) {
+            // Exploration roots: Top-level folders (no slashes) and root files
+            filteredNodes.forEach(node => {
+              if (node.type === 'directory') {
+                if (!node.filepath.includes('/')) {
+                  visibleNodeIds.add(node.id);
+                }
+              } else if (node.type === 'module') {
+                if (!node.filepath || !node.filepath.includes('/')) {
+                  visibleNodeIds.add(node.id);
+                }
+              }
+            });
+
+            // Default fallback if everything is empty
+            if (visibleNodeIds.size === 0) {
+              filteredNodes.forEach(node => {
+                if (node.type === 'module') {
+                  visibleNodeIds.add(node.id);
+                }
+              });
+            }
+
+            // Propagate expanded nodes
+            combinedEdges.forEach(edge => {
+              if (expandedNodeIds.has(edge.source)) {
+                visibleNodeIds.add(edge.target);
+              }
+              if (expandedNodeIds.has(edge.target)) {
+                visibleNodeIds.add(edge.source);
+              }
+            });
+
+            // Filter nodes to visible ones
+            filteredNodes = filteredNodes.filter(n => visibleNodeIds.has(n.id));
+          } else {
+            // If not exploreOnClick, all filtered nodes are visible
+            filteredNodes.forEach(n => visibleNodeIds.add(n.id));
+          }
+
+          const activeVisibleIds = new Set(filteredNodes.map(n => n.id));
+
+          // 4. Perform Level-of-Detail Edge Aggregation
+          const findVisibleAncestor = (id) => {
+            let current = id;
+            while (current) {
+              if (activeVisibleIds.has(current)) {
+                return current;
+              }
+              current = parentMap.get(current);
+            }
+            return null;
+          };
+
+          const aggregatedEdgesMap = new Map();
+          const activeSelectors = new Set([
+            ...Array.from(expandedNodeIds),
+            ...selectedNodes.map(n => n.id),
+            ...(hoveredNode ? [hoveredNode.id] : [])
+          ]);
+
+          combinedEdges.forEach(edge => {
+            // Structural containment, call references, and detailed flow paths are local-only (no aggregation)
+            if (edge.type === 'contains' || edge.type === 'calls' || edge.type === 'control_flow' || edge.type === 'data_flow') {
+              if (activeVisibleIds.has(edge.source) && activeVisibleIds.has(edge.target)) {
+                // For calls and flow lines, we only render them if they connect to/from an active focus element
+                if (!exploreOnClick || activeSelectors.has(edge.source) || activeSelectors.has(edge.target)) {
+                  const existing = aggregatedEdgesMap.get(edge.id);
+                  if (existing) {
+                    existing.originalSources.add(edge.source);
+                    existing.originalTargets.add(edge.target);
+                  } else {
+                    aggregatedEdgesMap.set(edge.id, {
+                      id: edge.id,
+                      source: edge.source,
+                      target: edge.target,
+                      type: edge.type,
+                      originalSources: new Set([edge.source]),
+                      originalTargets: new Set([edge.target])
+                    });
+                  }
+                }
+              }
+              return;
+            }
+
+            // Aggregate imports and semantic links to their nearest visible ancestor
+            const sourceAncestor = findVisibleAncestor(edge.source);
+            const targetAncestor = findVisibleAncestor(edge.target);
+
+            if (sourceAncestor && targetAncestor && sourceAncestor !== targetAncestor) {
+              // Only render dependencies if connected to an active selector to prevent spiderwebs
+              if (!exploreOnClick || activeSelectors.has(sourceAncestor) || activeSelectors.has(targetAncestor)) {
+                const aggEdgeId = `${edge.type}:${sourceAncestor}->${targetAncestor}`;
+                const existing = aggregatedEdgesMap.get(aggEdgeId);
+                if (existing) {
+                  existing.originalSources.add(edge.source);
+                  existing.originalTargets.add(edge.target);
+                } else {
+                  aggregatedEdgesMap.set(aggEdgeId, {
+                    id: aggEdgeId,
+                    source: sourceAncestor,
+                    target: targetAncestor,
+                    type: edge.type,
+                    originalSources: new Set([edge.source]),
+                    originalTargets: new Set([edge.target])
+                  });
+                }
+              }
+            }
+          });
+
+          const flowEdgesData = Array.from(aggregatedEdgesMap.values());
+
+          // 5. Compute force directed layout using existing positions to prevent jumping
+          // Pass combinedEdges so new nodes can find positions near their parents in the full graph
+          const flowNodes = computeForceDirectedLayout(filteredNodes, combinedEdges, nodesRef.current, layoutIterations);
+
+          if (layoutIterations > 0) {
+            setLayoutIterations(0);
+          }
+
+          // 6. Map edges for React Flow
+          const activeNodeIds = new Set();
+          if (hoveredNode && hoveredNode.id) {
+            activeNodeIds.add(hoveredNode.id);
+          }
+          if (Array.isArray(selectedNodes)) {
+            selectedNodes.forEach(sn => {
+              if (sn && sn.id) {
+                activeNodeIds.add(sn.id);
+              }
+            });
+          }
+          const hasActiveNodes = activeNodeIds.size > 0;
+
+          const isEdgeActive = (edge) => {
+            if (!hasActiveNodes) return false;
+            if (activeNodeIds.has(edge.source) || activeNodeIds.has(edge.target)) {
+              return true;
+            }
+            if (edge.originalSources) {
+              for (const src of edge.originalSources) {
+                if (activeNodeIds.has(src)) return true;
+              }
+            }
+            if (edge.originalTargets) {
+              for (const tgt of edge.originalTargets) {
+                if (activeNodeIds.has(tgt)) return true;
+              }
+            }
+            return false;
+          };
+
+          const flowEdges = flowEdgesData.map(edge => {
+            let strokeColor = 'var(--edge-contains)';
+            let strokeDash = null;
+
+            if (edge.type === 'contains') {
+              if (edge.source.startsWith('dir:')) {
+                strokeColor = 'rgba(245, 158, 11, 0.25)'; // Amber containment line for directories
+                strokeDash = '3 3';
+              } else {
+                strokeColor = 'var(--edge-contains)';
+                strokeDash = '3 3';
+              }
+            } else if (edge.type === 'import') {
+              strokeColor = 'var(--edge-import)';
+            } else if (edge.type === 'semantic_dependency') {
+              strokeColor = 'var(--edge-semantic)';
+              strokeDash = '4 4';
+            } else if (edge.type === 'calls_tool') {
+              strokeColor = 'var(--edge-tool)';
+            } else if (edge.type === 'agent_link') {
+              strokeColor = 'var(--edge-agent)';
+              strokeDash = '2 2';
+            } else if (edge.type === 'sequence') {
+              strokeColor = 'var(--edge-sequence)';
+            } else if (edge.type === 'calls') {
+              strokeColor = 'var(--edge-calls)';
+              strokeDash = '2 4';
+            } else if (edge.type === 'control_flow') {
+              strokeColor = 'var(--edge-control-flow)';
+              strokeDash = '5 3';
+            } else if (edge.type === 'data_flow') {
+              strokeColor = 'var(--edge-data-flow)';
+            }
+
+            const active = isEdgeActive(edge);
+            const edgeOpacity = active ? 1.0 : (hasActiveNodes ? 0.15 : 1.0);
+            const edgeWidth = active ? 4.5 : (hasActiveNodes ? 1.5 : 2.5);
+            const edgeAnimated = active ? true : (edge.type === 'sequence' || edge.type === 'semantic_dependency' || edge.type === 'control_flow' || edge.type === 'data_flow');
+            const edgeGlow = active ? `drop-shadow(0px 0px 4px ${strokeColor})` : 'none';
+
+            return {
+              id: edge.id,
+              source: edge.source,
+              target: edge.target,
+              data: { type: edge.type },
+              animated: edgeAnimated,
+              style: { 
+                stroke: strokeColor, 
+                strokeDasharray: strokeDash, 
+                strokeWidth: edgeWidth, 
+                opacity: edgeOpacity,
+                filter: edgeGlow,
+                transition: 'stroke-width 0.2s ease, opacity 0.2s ease, filter 0.2s ease'
+              },
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                width: 20,
+                height: 20,
+                color: strokeColor,
+              },
+            };
+          });
+
+          const selectedNodeIds = new Set((selectedNodes || []).map(sn => sn.id));
+          const flowNodesWithSelection = flowNodes.map(n => ({
+            ...n,
+            selected: selectedNodeIds.has(n.id),
+            data: {
+              ...n.data,
+              isExpanded: expandedNodeIds.has(n.id),
+              showLabels: showNodeLabels
+            }
+          }));
+
+          setNodes(flowNodesWithSelection);
+          setEdges(flowEdges);
+
+        }, [
+          activeTab,
+          rawGraph,
+          expandedNodeIds,
+          exploreOnClick,
+          selectedNodes,
+          hoveredNode,
+          filterCode,
+          filterAgent,
+          filterTool,
+          filterExternal,
+          filterMissing,
+          layoutIterations,
+          setLayoutIterations,
+          showNodeLabels,
+          setNodes,
+          setEdges
+        ]);
+
+        const onConnect = useCallback((params) => {
+          setChainEdges((eds) => addEdge({
+            ...params,
+            type: 'customEdge',
+            animated: true,
+            style: { stroke: 'var(--accent-purple)', strokeWidth: 2.5 },
+            markerEnd: { type: MarkerType.ArrowClosed, width: 20, height: 20, color: 'var(--accent-purple)' }
+          }, eds));
+        }, [setChainEdges]);
+
+        const spawnStashNode = () => {
+          const id = `stash-${Date.now()}`;
+          const payloadStr = activeStash.map(item => {
+            if (item.payload) {
+              return `### Entity: ${item.id}\n${item.payload}`;
+            }
+            return '';
+          }).filter(Boolean).join('\n\n');
+
+          const newNode = {
+            id,
+            type: 'stashInputNode',
+            position: { x: 100, y: 150 },
+            data: { 
+              stashed_node_ids: activeStash.map(item => item.id),
+              payload: payloadStr,
+              input_vector: 'static'
+            }
+          };
+          setChainNodes((nds) => [...nds, newNode]);
+          setStatusMsg({ type: 'success', text: 'Spawned Stash Input Node' });
+        };
+
+        const spawnAgentNode = () => {
+          const id = `agent-${Date.now()}`;
+          const newNode = {
+            id,
+            type: 'agentNode',
+            position: { x: 300, y: 150 },
+            data: {
+              label: `Agent ${chainNodes.filter(n => n.type === 'agentNode').length + 1}`,
+              prompt: 'Analyze this code: {input}',
+              system_prompt: 'You are an AI agent step in a visual pipeline.',
+              model: '',
+              temperature: 0.2,
+              status: 'idle',
+              output: '',
+              post_processor: '',
+              expected_input_shape: 'text'
+            }
+          };
+          setChainNodes((nds) => [...nds, newNode]);
+          setStatusMsg({ type: 'success', text: 'Spawned Agent Node' });
+        };
+
+        const spawnTextSlicerNode = () => {
+          const id = `slicer-${Date.now()}`;
+          const newNode = {
+            id,
+            type: 'textSlicerNode',
+            position: { x: 400, y: 150 },
+            data: {
+              slice_type: 'delimiter',
+              rule: '\\n',
+              index: '0',
+              output: ''
+            }
+          };
+          setChainNodes((nds) => [...nds, newNode]);
+          setStatusMsg({ type: 'success', text: 'Spawned Text Slicer Node' });
+        };
+
+        const spawnContextPadderNode = () => {
+          const id = `padder-${Date.now()}`;
+          const newNode = {
+            id,
+            type: 'contextPadderNode',
+            position: { x: 500, y: 150 },
+            data: {
+              pad_format: 'markdown',
+              language_tag: 'python',
+              prefix_template: '',
+              suffix_template: '',
+              output: ''
+            }
+          };
+          setChainNodes((nds) => [...nds, newNode]);
+          setStatusMsg({ type: 'success', text: 'Spawned Context Padder Node' });
+        };
+
+        const spawnOutputNode = () => {
+          const id = `output-${Date.now()}`;
+          const newNode = {
+            id,
+            type: 'globalOutputNode',
+            position: { x: 500, y: 150 },
+            data: {
+              output: ''
+            }
+          };
+          setChainNodes((nds) => [...nds, newNode]);
+          setStatusMsg({ type: 'success', text: 'Spawned Compiled Output Node' });
+        };
+
+        const handleSteerAgent = async (nodeId) => {
+          if (!steerPrompt.trim()) return;
+          const node = chainNodes.find(n => n.id === nodeId);
+          if (!node) return;
+
+          const currentHistory = node.data.chatHistory || [
+            { role: 'user', content: node.data.prompt || 'Execute Step' },
+            node.data.output ? { role: 'assistant', content: node.data.output } : null
+          ].filter(Boolean);
+
+          const newUserMessage = { role: 'user', content: steerPrompt };
+          const updatedHistory = [...currentHistory, newUserMessage, { role: 'assistant', content: '' }];
+          
+          setSteerPrompt('');
+
+          setChainNodes(nds => nds.map(n => {
+            if (n.id === nodeId) {
+              return {
+                ...n,
+                data: {
+                  ...n.data,
+                  chatHistory: updatedHistory,
+                  status: 'running'
+                }
+              };
+            }
+            return n;
+          }));
+
+          setSelectedNodes(prev => prev.map(n => {
+            if (n.id === nodeId) {
+              return {
+                ...n,
+                data: {
+                  ...n.data,
+                  chatHistory: updatedHistory,
+                  status: 'running'
+                }
+              };
+            }
+            return n;
+          }));
+
+          setLoading(true);
+          setStatusMsg({ type: 'info', text: 'Steering agent output...' });
+
+          try {
+            const messagesPayload = updatedHistory.slice(0, -1);
+
+            const res = await fetch(`${BACKEND_URL}/api/agent/chat`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                messages: messagesPayload,
+                node_id: nodeId,
+                model: node.data.model || null,
+                temperature: node.data.temperature ?? 0.2,
+                provider,
+                api_url: apiUrl,
+                api_key: apiKey || null
+              })
+            });
+
+            if (!res.ok) throw new Error('Chat failed');
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            let accumulatedTokens = '';
+
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop();
+
+              for (const line of lines) {
+                const cleaned = line.trim();
+                if (!cleaned) continue;
+                if (cleaned.startsWith('data: ')) {
+                  const dataStr = cleaned.slice(6);
+                  if (dataStr === '[DONE]') {
+                    reader.cancel();
+                    break;
+                  }
+
+                  try {
+                    const parsed = JSON.parse(dataStr);
+                    const { token, error } = parsed;
+                    if (error) {
+                      setStatusMsg({ type: 'error', text: `Chat error: ${error}` });
+                      continue;
+                    }
+                    if (token) {
+                      accumulatedTokens += token;
+
+                      setChainNodes(nds => nds.map(n => {
+                        if (n.id === nodeId) {
+                          const history = [...n.data.chatHistory];
+                          if (history.length > 0) {
+                            history[history.length - 1] = {
+                              role: 'assistant',
+                              content: accumulatedTokens
+                            };
+                          }
+                          return {
+                            ...n,
+                            data: {
+                              ...n.data,
+                              chatHistory: history,
+                              output: accumulatedTokens
+                            }
+                          };
+                        }
+                        return n;
+                      }));
+
+                      setSelectedNodes(prev => prev.map(n => {
+                        if (n.id === nodeId) {
+                          const history = [...n.data.chatHistory];
+                          if (history.length > 0) {
+                            history[history.length - 1] = {
+                              role: 'assistant',
+                              content: accumulatedTokens
+                            };
+                          }
+                          return {
+                            ...n,
+                            data: {
+                              ...n.data,
+                              chatHistory: history,
+                              output: accumulatedTokens
+                            }
+                          };
+                        }
+                        return n;
+                      }));
+                    }
+                  } catch (ex) {}
+                }
+              }
+            }
+
+            setChainNodes(nds => nds.map(n => {
+              if (n.id === nodeId) {
+                return { ...n, data: { ...n.data, status: 'completed' } };
+              }
+              return n;
+            }));
+            setSelectedNodes(prev => prev.map(n => {
+              if (n.id === nodeId) {
+                return { ...n, data: { ...n.data, status: 'completed' } };
+              }
+              return n;
+            }));
+
+            setStatusMsg({ type: 'success', text: 'Agent steer completed' });
+          } catch (err) {
+            console.error(err);
+            setStatusMsg({ type: 'error', text: `Steer failed: ${err.message}` });
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const selectChainPreset = (name) => {
+          const chain = savedChains.find(c => c.name === name);
+          if (chain) {
+            setChainNodes(chain.nodes || []);
+            const loadedEdges = (chain.edges || []).map(edge => ({
+              ...edge,
+              type: 'customEdge'
+            }));
+            setChainEdges(loadedEdges);
+            setSelectedChainName(chain.name);
+            setStatusMsg({ type: 'success', text: `Loaded chain preset: ${chain.name}` });
+          } else {
+            setSelectedChainName('');
+          }
+        };
+
+        const saveCurrentChain = async (name) => {
+          if (!name) return;
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/chains/save`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name,
+                nodes: chainNodes,
+                edges: chainEdges
+              })
+            });
+            if (!res.ok) throw new Error('Save failed');
+            setStatusMsg({ type: 'success', text: `Chain '${name}' saved successfully` });
+            loadChainList();
+          } catch (err) {
+            setStatusMsg({ type: 'error', text: `Save failed: ${err.message}` });
+          }
+        };
+
+        const runChainExecution = async () => {
+          setLoading(true);
+          setStatusMsg({ type: 'info', text: 'Executing Chain Pipeline...' });
+          
+          // Reset nodes status
+          setChainNodes(nds => nds.map(n => {
+            if (n.type === 'agentNode') {
+              return { ...n, data: { ...n.data, status: 'idle', output: '' } };
+            }
+            return n;
+          }));
+          
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/chains/execute`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                nodes: chainNodes,
+                edges: chainEdges,
+                stashed_node_ids: activeStash.map(item => item.id),
+                provider,
+                api_url: apiUrl,
+                api_key: apiKey || null,
+                max_hops: maxHops
+              })
+            });
+            
+            if (!res.ok) {
+              throw new Error('Chain execution failed');
+            }
+            
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            
+            let doneStreaming = false;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done || doneStreaming) break;
+              
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop();
+              
+              for (const line of lines) {
+                const cleaned = line.trim();
+                if (!cleaned) continue;
+                if (cleaned.startsWith('data: ')) {
+                  const dataStr = cleaned.slice(6);
+                  if (dataStr === '[DONE]') {
+                    reader.cancel();
+                    doneStreaming = true;
+                    break;
+                  }
+                  
+                  try {
+                    const parsed = JSON.parse(dataStr);
+                    const { node_id, status, output, token, prompt, error } = parsed;
+                    
+                    if (error) {
+                      setStatusMsg({ type: 'error', text: `Execution error: ${error}` });
+                      continue;
+                    }
+                    
+                    setChainNodes(nds => nds.map(n => {
+                      if (n.id === node_id) {
+                        const updatedData = { ...n.data };
+                        if (status) updatedData.status = status;
+                        if (output !== undefined) {
+                          updatedData.output = output;
+                          if (status === 'completed' && n.type === 'agentNode') {
+                            updatedData.chatHistory = [
+                              { role: 'user', content: prompt || n.data.prompt || 'Execute Step' },
+                              { role: 'assistant', content: output }
+                            ];
+                          }
+                        }
+                        if (token) updatedData.output = (updatedData.output || '') + token;
+                        return { ...n, data: updatedData };
+                      }
+                      return n;
+                    }));
+                  } catch (ex) {
+                    // Ignore parse errors
+                  }
+                }
+              }
+            }
+            setStatusMsg({ type: 'success', text: 'Chain execution completed successfully' });
+            await fetchGraph('Graph updated with execution trace');
+          } catch (err) {
+            console.error(err);
+            setStatusMsg({ type: 'error', text: `Chain execution failed: ${err.message}` });
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const updateSelectedNodeData = (key, value) => {
+          if (selectedNodes.length === 0) return;
+          const targetId = selectedNodes[0].id;
+          setChainNodes(nds => nds.map(n => {
+            if (n.id === targetId) {
+              return {
+                ...n,
+                data: {
+                  ...n.data,
+                  [key]: value
+                }
+              };
+            }
+            return n;
+          }));
+          setSelectedNodes(prev => prev.map(n => {
+            if (n.id === targetId) {
+              return {
+                ...n,
+                data: {
+                  ...n.data,
+                  [key]: value
+                }
+              };
+            }
+            return n;
+          }));
+        };
+
+        const syncStashNode = () => {
+          if (selectedNodes.length === 0) return;
+          const targetId = selectedNodes[0].id;
+          const payloadStr = activeStash.map(item => {
+            if (item.payload) {
+              return `### Entity: ${item.id}\n${item.payload}`;
+            }
+            return '';
+          }).filter(Boolean).join('\n\n');
+
+          setChainNodes(nds => nds.map(n => {
+            if (n.id === targetId) {
+              return {
+                ...n,
+                data: {
+                  ...n.data,
+                  stashed_node_ids: activeStash.map(item => item.id),
+                  payload: payloadStr
+                }
+              };
+            }
+            return n;
+          }));
+          setSelectedNodes(prev => prev.map(n => {
+            if (n.id === targetId) {
+              return {
+                ...n,
+                data: {
+                  ...n.data,
+                  stashed_node_ids: activeStash.map(item => item.id),
+                  payload: payloadStr
+                }
+              };
+            }
+            return n;
+          }));
+          setStatusMsg({ type: 'success', text: 'Synchronized stash node with active stash' });
+        };
+
+        const handleScan = async (e) => {
+          e.preventDefault();
+          if (!repoDir) return;
+          setLoading(true);
+          setStatusMsg({ type: 'info', text: 'Scanning repository and computing semantic goals...' });
+
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/scan`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ 
+                directory: repoDir, 
+                provider: provider,
+                api_url: apiUrl, 
+                model: model,
+                api_key: apiKey || null,
+                force: forceScan
+              }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || 'Scan failed');
+            if (data.llm_call_count !== undefined) {
+              setLlmCallCount(data.llm_call_count);
+            }
+
+            await fetchGraph('Repository scan complete');
+            await fetchScanLogs();
+          } catch (err) {
+            console.error(err);
+            setStatusMsg({ type: 'error', text: `Scan failed: ${err.message}` });
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const triggerEnrichment = useCallback(async (nodeId, nodeData) => {
+          if (!nodeData) return;
+          if (nodeData.type !== 'function' && nodeData.type !== 'module') {
+            return;
+          }
+          if (nodeData.enriched || enrichingNodeIds.has(nodeId)) {
+            return;
+          }
+
+          setEnrichingNodeIds(prev => {
+            const next = new Set(prev);
+            next.add(nodeId);
+            return next;
+          });
+
+          setStatusMsg({ type: 'info', text: `Enriching ${nodeData.label}...` });
+
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/enrich-node`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                node_id: nodeId,
+                directory: repoDir,
+                provider,
+                api_url: apiUrl,
+                model,
+                api_key: apiKey || null
+              })
+            });
+
+            if (!res.ok) {
+              const errText = await res.text();
+              throw new Error(errText || 'Enrichment failed');
+            }
+
+            const data = await res.json();
+            if (data.status === 'success') {
+              setRawGraph(prev => {
+                const updatedNodes = prev.nodes.map(n => {
+                  if (n.id === nodeId) {
+                    return {
+                      ...n,
+                      goal: data.node.goal,
+                      enriched: true
+                    };
+                  }
+                  return n;
+                });
+                
+                // Add any new edges if they don't already exist
+                const existingEdgeIds = new Set(prev.edges.map(e => e.id));
+                const filteredNew = (data.edges || []).filter(e => !existingEdgeIds.has(e.id));
+                return {
+                  nodes: updatedNodes,
+                  edges: [...prev.edges, ...filteredNew]
+                };
+              });
+
+              setHoveredNode(prev => {
+                if (prev && prev.id === nodeId) {
+                  return {
+                    ...prev,
+                    goal: data.node.goal,
+                    enriched: true
+                  };
+                }
+                return prev;
+              });
+
+              setStatusMsg({ type: 'success', text: `Enriched ${nodeData.label} successfully` });
+            } else {
+              throw new Error(data.message || 'Unknown error');
+            }
+          } catch (err) {
+            console.error(err);
+            setStatusMsg({ type: 'error', text: `Failed to enrich node: ${err.message}` });
+          } finally {
+            setEnrichingNodeIds(prev => {
+              const next = new Set(prev);
+              next.delete(nodeId);
+              return next;
+            });
+          }
+        }, [repoDir, provider, apiUrl, model, apiKey, enrichingNodeIds, setStatusMsg, setHoveredNode, setRawGraph]);
+
+        const handleSaveGraph = async () => {
+          setLoading(true);
+          setStatusMsg({ type: 'info', text: 'Saving graph state to disk...' });
+          try {
+            const canvasNodesMap = new Map();
+            (nodesRef.current || []).forEach(cn => {
+              if (cn.position && cn.position.x !== undefined && cn.position.y !== undefined) {
+                canvasNodesMap.set(cn.id, cn.position);
+              }
+            });
+
+            const cleanNodes = (rawGraph.nodes || []).map(n => {
+              const cleanNode = { ...n };
+              if (cleanNode.enriching) {
+                delete cleanNode.enriching;
+              }
+              if (canvasNodesMap.has(n.id)) {
+                cleanNode.position = canvasNodesMap.get(n.id);
+              }
+              return cleanNode;
+            });
+
+            const cleanEdges = (rawGraph.edges || []).map(e => ({
+              id: e.id,
+              source: e.source,
+              target: e.target,
+              type: e.type || 'dependency'
+            }));
+
+            const res = await fetch(`${BACKEND_URL}/api/graph/save`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                nodes: cleanNodes,
+                edges: cleanEdges
+              })
+            });
+
+            if (!res.ok) {
+              const errText = await res.text();
+              throw new Error(errText || 'Save failed');
+            }
+
+            const data = await res.json();
+            setRawGraph(prev => ({
+              ...prev,
+              nodes: cleanNodes
+            }));
+            setStatusMsg({ type: 'success', text: data.message || 'Graph saved successfully' });
+          } catch (err) {
+            console.error(err);
+            setStatusMsg({ type: 'error', text: `Failed to save graph: ${err.message}` });
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const onNodeClick = useCallback((event, node) => {
+          if (activeTab === 'codeMap') {
+            setHoveredNode(node.data);
+            const isAlreadySelected = selectedNodes.some(n => n.id === node.id);
+            
+            if (isAlreadySelected && (node.data.type === 'function' || node.data.type === 'module') && !node.data.enriched) {
+              triggerEnrichment(node.id, node.data);
+            }
+          }
+        }, [activeTab, selectedNodes, triggerEnrichment]);
+
+        const onNodeDoubleClick = useCallback((event, node) => {
+          if (activeTab === 'codeMap') {
+            if (exploreOnClick) {
+              setExpandedNodeIds(prev => {
+                const next = new Set(prev);
+                if (next.has(node.id)) {
+                  next.delete(node.id);
+                } else {
+                  next.add(node.id);
+                }
+                return next;
+              });
+            }
+          }
+        }, [activeTab, exploreOnClick]);
+
+        const handleSearchChange = (query) => {
+          setSearchQuery(query);
+          if (query.trim().length < 2) {
+            setSearchResults([]);
+            return;
+          }
+          const lowerQuery = query.toLowerCase();
+          const matches = [];
+          for (let i = 0; i < (rawGraph.nodes || []).length; i++) {
+            const node = rawGraph.nodes[i];
+            const label = node.label || '';
+            const id = node.id || '';
+            if (label.toLowerCase().includes(lowerQuery) || id.toLowerCase().includes(lowerQuery)) {
+              matches.push(node);
+              if (matches.length >= 15) break; // Terminate search early for maximum speed!
+            }
+          }
+          setSearchResults(matches);
+        };
+
+        const handleSelectSearchResult = (node) => {
+          setSearchQuery('');
+          setSearchResults([]);
+          
+          // 1. Calculate and expand all parent folders/modules
+          if (node.filepath) {
+            const parts = node.filepath.split('/');
+            if (parts.length > 1) {
+              setExpandedNodeIds(prev => {
+                const next = new Set(prev);
+                let currentPath = '';
+                for (let i = 0; i < parts.length - 1; i++) {
+                  currentPath = currentPath ? `${currentPath}/${parts[i]}` : parts[i];
+                  next.add(`dir:${currentPath}`);
+                }
+                
+                // If it is class/struct/function, also expand its parent module
+                if (node.type !== 'module' && node.type !== 'directory') {
+                  const containingModule = node.id.substring(0, node.id.lastIndexOf('.'));
+                  if (containingModule) {
+                    next.add(containingModule);
+                    const topModule = containingModule.split('.')[0].split('::')[0];
+                    if (topModule) next.add(topModule);
+                  }
+                }
+                return next;
+              });
+            }
+          }
+
+          // 2. Select node
+          setSelectedNodes([{ id: node.id, data: node }]);
+          setHoveredNode(node);
+
+          // 3. Zoom / focus on node using React Flow instance
+          if (reactFlowInstance) {
+            const updatedNode = nodesRef.current.find(n => n.id === node.id);
+            if (updatedNode && updatedNode.position) {
+              reactFlowInstance.setCenter(updatedNode.position.x, updatedNode.position.y, { zoom: 1.2, duration: 800 });
+            } else {
+              setTimeout(() => {
+                const updatedNode2 = nodesRef.current.find(n => n.id === node.id);
+                if (updatedNode2 && updatedNode2.position) {
+                  reactFlowInstance.setCenter(updatedNode2.position.x, updatedNode2.position.y, { zoom: 1.2, duration: 800 });
+                }
+              }, 120);
+            }
+          }
+        };
+
+        const handleTraceIngest = async (e) => {
+          e.preventDefault();
+          if (!tracePath) return;
+          setLoading(true);
+          setStatusMsg({ type: 'info', text: 'Ingesting agent trace file...' });
+
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/trace`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ trace_file: tracePath }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || 'Ingestion failed');
+
+            await fetchGraph('Trace logs merged into graph');
+            setTracePath('');
+          } catch (err) {
+            console.error(err);
+            setStatusMsg({ type: 'error', text: `Trace ingest failed: ${err.message}` });
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const onNodeMouseEnter = useCallback((event, node) => {
+          setHoveredNode(node.data);
+        }, []);
+
+        const onNodeMouseLeave = useCallback((event, node) => {
+          setHoveredNode(null);
+        }, []);
+
+        const renderNodeConnections = (node) => {
+          const activeNode = node || hoveredNode;
+          if (!activeNode) return null;
+          const nodeId = activeNode.id;
+          
+          if (activeNode.type === 'directory') {
+            const childNodeIds = (rawGraph.edges || [])
+              .filter(e => e.source === nodeId && (e.id.startsWith('dir-edge:') || e.id.startsWith('dir-mod-edge:')))
+              .map(e => e.target);
+
+            const getShortLabel = (id) => {
+              if (id.startsWith('dir:')) return id.replace('dir:', '').split('/').pop();
+              if (id.includes('::')) return id.split('::').pop();
+              return id.split('.').pop();
+            };
+
+            return html`
+              <div style=${{ marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style=${{ height: '1px', background: 'var(--border-color)', margin: '5px 0' }}></div>
+                <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: 0, letterSpacing: '0.5px' }}>
+                  Directory Contents (${childNodeIds.length})
+                </h4>
+                <div style=${{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                  ${childNodeIds.map(childId => {
+                    const isSubDir = childId.startsWith('dir:');
+                    return html`
+                      <span key=${childId} title=${childId} className="mono" style=${{ 
+                        fontSize: '11px', 
+                        padding: '2px 6px', 
+                        borderRadius: '4px', 
+                        background: isSubDir ? 'rgba(245, 158, 11, 0.1)' : 'rgba(56, 189, 248, 0.1)', 
+                        border: isSubDir ? '1px solid rgba(245, 158, 11, 0.2)' : '1px solid rgba(56, 189, 248, 0.2)',
+                        color: isSubDir ? 'var(--accent-amber)' : 'var(--accent-cyan)',
+                        cursor: 'help'
+                      }}>
+                        ${isSubDir ? '📁 ' : '📄 '}${getShortLabel(childId)}
+                      </span>
+                    `;
+                  })}
+                </div>
+              </div>
+            `;
+          }
+
+          const incomingByType = {};
+          const outgoingByType = {};
+          
+          edges.forEach(edge => {
+            let typeLabel = edge.type || 'Dependency';
+            if (typeLabel === 'contains') typeLabel = 'Contains';
+            else if (typeLabel === 'import') typeLabel = 'Imports';
+            else if (typeLabel === 'calls') typeLabel = 'Calls';
+            else if (typeLabel === 'control_flow') typeLabel = 'Control Flow';
+            else if (typeLabel === 'data_flow') typeLabel = 'Data Flow';
+            else if (typeLabel === 'semantic_dependency') typeLabel = 'Semantic Dependency';
+            else if (typeLabel === 'calls_tool') typeLabel = 'Calls Tool';
+            else if (typeLabel === 'agent_link') typeLabel = 'Agent Reference';
+            else if (typeLabel === 'sequence') typeLabel = 'Sequence';
+            
+            if (edge.target === nodeId) {
+              if (!incomingByType[typeLabel]) incomingByType[typeLabel] = [];
+              if (!incomingByType[typeLabel].includes(edge.source)) {
+                incomingByType[typeLabel].push(edge.source);
+              }
+            }
+            if (edge.source === nodeId) {
+              if (!outgoingByType[typeLabel]) outgoingByType[typeLabel] = [];
+              if (!outgoingByType[typeLabel].includes(edge.target)) {
+                outgoingByType[typeLabel].push(edge.target);
+              }
+            }
+          });
+
+          const hasConnections = Object.keys(incomingByType).length > 0 || Object.keys(outgoingByType).length > 0;
+          if (!hasConnections) return null;
+
+          const getShortLabel = (id) => {
+            if (id.includes('::')) return id.split('::').pop();
+            return id.split('.').pop();
+          };
+
+          return html`
+            <div style=${{ marginTop: '15px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div style=${{ height: '1px', background: 'var(--border-color)', margin: '5px 0' }}></div>
+              <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: 0, letterSpacing: '0.5px' }}>
+                Active Connections
+              </h4>
+              
+              ${Object.keys(incomingByType).map(type => html`
+                <div key=${`incoming-${type}`} style=${{ fontSize: '13px' }}>
+                  <div style=${{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
+                    ${type} From (${incomingByType[type].length})
+                  </div>
+                  <div style=${{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    ${incomingByType[type].map(src => html`
+                      <span key=${src} title=${src} className="mono" style=${{ 
+                        fontSize: '11px', 
+                        padding: '2px 6px', 
+                        borderRadius: '4px', 
+                        background: 'rgba(255,255,255,0.05)', 
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-main)',
+                        cursor: 'help'
+                      }}>
+                        ${getShortLabel(src)}
+                      </span>
+                    `)}
+                  </div>
+                </div>
+              `)}
+              
+              ${Object.keys(outgoingByType).map(type => html`
+                <div key=${`outgoing-${type}`} style=${{ fontSize: '13px' }}>
+                  <div style=${{ color: 'var(--text-muted)', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase', marginBottom: '4px' }}>
+                    ${type} To (${outgoingByType[type].length})
+                  </div>
+                  <div style=${{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
+                    ${outgoingByType[type].map(tgt => html`
+                      <span key=${tgt} title=${tgt} className="mono" style=${{ 
+                        fontSize: '11px', 
+                        padding: '2px 6px', 
+                        borderRadius: '4px', 
+                        background: 'rgba(255,255,255,0.05)', 
+                        border: '1px solid var(--border-color)',
+                        color: 'var(--text-main)',
+                        cursor: 'help'
+                      }}>
+                        ${getShortLabel(tgt)}
+                      </span>
+                    `)}
+                  </div>
+                </div>
+              `)}
+            </div>
+          `;
+        };
+
+        const onSelectionChange = useCallback(({ nodes }) => {
+          setSelectedNodes(nodes);
+        }, []);
+
+        const addToStash = () => {
+          setActiveStash(prev => {
+            const next = [...prev];
+            selectedNodes.forEach(node => {
+              if (!next.some(item => item.id === node.id)) {
+                next.push(node.data);
+              }
+            });
+            return next;
+          });
+        };
+
+        const removeFromStash = (id) => {
+          setActiveStash(prev => prev.filter(item => item.id !== id));
+        };
+
+        const clearStash = () => {
+          setActiveStash([]);
+        };
+
+        const runAgentAnalysis = async (e) => {
+          e.preventDefault();
+          if (!agentPrompt.trim() && !agentProfile.startsWith('chain:')) return;
+          setLoading(true);
+          setAgentOutput('');
+
+          if (agentProfile.startsWith('chain:')) {
+            const chainName = agentProfile.replace('chain:', '');
+            const chain = savedChains.find(c => c.name === chainName);
+            if (!chain) {
+              setStatusMsg({ type: 'error', text: `Chain preset not found: ${chainName}` });
+              setLoading(false);
+              return;
+            }
+
+            setStatusMsg({ type: 'info', text: `Running Chain Pipeline: ${chainName}...` });
+
+            try {
+              const res = await fetch(`${BACKEND_URL}/api/chains/execute`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  nodes: chain.nodes,
+                  edges: chain.edges,
+                  stashed_node_ids: activeStash.map(item => item.id),
+                  provider,
+                  api_url: apiUrl,
+                  api_key: apiKey || null,
+                  max_hops: maxHops
+                })
+              });
+
+              if (!res.ok) throw new Error('Pipeline execution failed');
+
+              const reader = res.body.getReader();
+              const decoder = new TextDecoder('utf-8');
+              let buffer = '';
+              let doneStreaming = false;
+
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done || doneStreaming) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+
+                for (const line of lines) {
+                  const cleaned = line.trim();
+                  if (!cleaned) continue;
+                  if (cleaned.startsWith('data: ')) {
+                    const dataStr = cleaned.slice(6);
+                    if (dataStr === '[DONE]') {
+                      reader.cancel();
+                      doneStreaming = true;
+                      break;
+                    }
+
+                    try {
+                      const parsed = JSON.parse(dataStr);
+                      const { node_id, status, output, token, error } = parsed;
+
+                      if (error) {
+                        setAgentOutput(prev => prev + `\n\n[Error: ${error}]`);
+                        continue;
+                      }
+
+                      const chainNode = chain.nodes.find(n => n.id === node_id);
+                      const agentLabel = chainNode ? (chainNode.data?.label || `Agent ${node_id}`) : `Agent ${node_id}`;
+
+                      if (status === 'running') {
+                        setAgentOutput(prev => prev + `\n\n[${agentLabel}]: Running...\n`);
+                      } else if (token) {
+                        setAgentOutput(prev => prev + token);
+                      } else if (status === 'completed' && output && !token) {
+                        setAgentOutput(prev => prev + `\n[${agentLabel} - Complete]\n`);
+                      }
+                    } catch (ex) {}
+                  }
+                }
+              }
+              setStatusMsg({ type: 'success', text: `Pipeline '${chainName}' completed successfully` });
+            } catch (err) {
+              console.error(err);
+              setAgentOutput(prev => prev + `\n\n[Pipeline Error: ${err.message}]`);
+              setStatusMsg({ type: 'error', text: `Pipeline execution failed: ${err.message}` });
+            } finally {
+              setLoading(false);
+            }
+            return;
+          }
+
+          // Default single agent profile flow
+          setStatusMsg({ type: 'info', text: 'Contacting agent and streaming analysis...' });
+
+          try {
+            const res = await fetch(`${BACKEND_URL}/api/agent/analyze`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                prompt: agentPrompt,
+                agent_profile: agentProfile,
+                stashed_node_ids: activeStash.map(item => item.id)
+              })
+            });
+
+            if (!res.ok) {
+              const err = await res.json();
+              throw new Error(err.message || 'Agent analysis request failed');
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+            let doneStreaming = false;
+
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done || doneStreaming) break;
+
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split('\n');
+              buffer = lines.pop();
+
+              for (const line of lines) {
+                const cleaned = line.trim();
+                if (!cleaned) continue;
+                if (cleaned.startsWith('data: ')) {
+                  const dataStr = cleaned.slice(6);
+                  if (dataStr === '[DONE]') {
+                    reader.cancel();
+                    doneStreaming = true;
+                    break;
+                  }
+                  try {
+                    const parsed = JSON.parse(dataStr);
+                    if (parsed.choices && parsed.choices[0] && parsed.choices[0].delta && parsed.choices[0].delta.content) {
+                      const text = parsed.choices[0].delta.content;
+                      setAgentOutput(prev => prev + text);
+                    }
+                  } catch (errJson) {
+                    // Ignore parsing errors
+                  }
+                }
+              }
+            }
+
+            setStatusMsg({ type: 'success', text: 'Agent analysis completed' });
+
+          } catch (err) {
+            console.error(err);
+            setAgentOutput(prev => prev + `\n\n[Error: ${err.message}]`);
+            setStatusMsg({ type: 'error', text: `Agent analysis failed: ${err.message}` });
+          } finally {
+            setLoading(false);
+          }
+        };
+
+        const activeInspectorNode = hoveredNode || (selectedNodes.length > 0 ? selectedNodes[0].data : null);
+
+        return html`
+          <div style=${{ width: '100vw', height: '100vh', position: 'relative' }}>
+            <div key=${activeTab} style=${{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0 }}>
+              <${ReactFlow}
+                nodes=${activeTab === 'codeMap' ? nodes : chainNodes}
+                edges=${activeTab === 'codeMap' ? edges : chainEdgesWithWarnings}
+                onNodesChange=${activeTab === 'codeMap' ? onNodesChange : onChainNodesChange}
+                onEdgesChange=${activeTab === 'codeMap' ? onEdgesChange : onChainEdgesChange}
+                nodeTypes=${nodeTypes}
+                edgeTypes=${edgeTypes}
+                onNodeMouseEnter=${activeTab === 'codeMap' ? onNodeMouseEnter : null}
+                onNodeMouseLeave=${activeTab === 'codeMap' ? onNodeMouseLeave : null}
+                onNodeClick=${onNodeClick}
+                onNodeDoubleClick=${onNodeDoubleClick}
+                onSelectionChange=${onSelectionChange}
+                onInit=${setReactFlowInstance}
+                onConnect=${activeTab === 'chainBuilder' ? onConnect : null}
+                fitView=${true}
+              >
+                <${Background} color="#1f2937" gap=${16} size=${1} />
+                <${Controls} position="bottom-left" style=${{ bottom: '180px', left: '360px', background: 'var(--bg-panel)', border: '1px solid var(--border-color)' }} />
+                <${MiniMap}
+                  position="bottom-right"
+                  style=${{ bottom: '180px', right: '20px', background: 'var(--bg-panel)', border: '1px solid var(--border-color)' }}
+                  nodeColor=${n => {
+                    if (n.type === 'stashInputNode') return 'var(--accent-cyan)';
+                    if (n.type === 'agentNode') return 'var(--accent-purple)';
+                    if (n.type === 'globalOutputNode') return 'var(--accent-green)';
+                    if (n.data?.language === 'html') return 'var(--accent-orange)';
+                    if (n.data?.language === 'lua') return 'var(--accent-blue)';
+                    if (n.data?.type === 'module') return 'var(--accent-cyan)';
+                    if (n.data?.type === 'agent') return 'var(--accent-pink)';
+                    if (n.data?.type === 'tool') return 'var(--accent-green)';
+                    if (n.data?.type === 'struct') return 'var(--accent-amber)';
+                    return 'var(--accent-purple)';
+                  }}
+                  maskColor="rgba(5, 6, 11, 0.7)"
+                />
+              </${ReactFlow}>
+            </div>
+
+            <div
+              className="glass-panel"
+              style=${{
+                position: 'absolute',
+                top: '20px',
+                left: '20px',
+                padding: '12px 20px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '15px',
+                zIndex: 10
+              }}
+            >
+              <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <${ActivityIcon} color="var(--accent-purple)" className="pulse-glow" style=${{ borderRadius: '50%' }} />
+                <h1 style=${{ margin: 0, fontSize: '20px', fontWeight: 700, letterSpacing: '-0.5px' }}>
+                  Ghost<span style=${{ color: 'var(--accent-purple)' }}>Graph</span>
+                </h1>
+              </div>
+              <div style=${{ width: '1px', height: '20px', background: 'var(--border-color)' }}></div>
+              
+              <!-- Tab Selector Buttons -->
+              <div style=${{ display: 'flex', gap: '8px', marginRight: '10px' }}>
+                <button
+                  onClick=${() => {
+                    setActiveTab('codeMap');
+                    setSelectedNodes([]);
+                  }}
+                  style=${{
+                    background: activeTab === 'codeMap' ? 'var(--accent-purple)' : 'rgba(255,255,255,0.05)',
+                    border: 'none',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    padding: '6px 12px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  Code Map
+                </button>
+                <button
+                  onClick=${() => {
+                    setActiveTab('chainBuilder');
+                    setSelectedNodes([]);
+                  }}
+                  style=${{
+                    background: activeTab === 'chainBuilder' ? 'var(--accent-purple)' : 'rgba(255,255,255,0.05)',
+                    border: 'none',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    padding: '6px 12px',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s'
+                  }}
+                >
+                  Agent Chain Builder
+                </button>
+              </div>
+
+              <div style=${{ width: '1px', height: '20px', background: 'var(--border-color)' }}></div>
+              <div style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px' }}>
+                ${statusMsg.type === 'error' ? html`<${AlertCircleIcon} color="#f87171" />` : html`<${InfoIcon} color="var(--accent-cyan)" />`}
+                <span style=${{ color: statusMsg.type === 'error' ? '#f87171' : 'var(--text-muted)' }}>
+                  ${statusMsg.text}
+                </span>
+              </div>
+              ${loading && html`<${RefreshCwIcon} className="pulse-glow" style=${{ animation: 'spin 1.5s linear infinite' }} />`}
+            </div>
+
+            <!-- Left Panel (conditional layout) -->
+            <div
+              className="glass-panel"
+              style=${{
+                position: 'absolute',
+                top: '80px',
+                left: '20px',
+                width: '320px',
+                padding: '20px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '20px',
+                zIndex: 10,
+                maxHeight: 'calc(100vh - 120px)',
+                overflowY: 'auto'
+              }}
+            >
+              ${activeTab === 'codeMap' ? html`
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <${DatabaseIcon} /> Repository Scan
+                  </h2>
+                  <form onSubmit=${handleScan} style=${{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>Target Path</label>
+                      <input
+                        type="text"
+                        value=${repoDir}
+                        onChange=${e => setRepoDir(e.target.value)}
+                        placeholder="/absolute/path/to/repo"
+                        style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                      />
+                    </div>
+
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '4px' }}>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)' }}>Inference Provider</label>
+                      <div style=${{ display: 'flex', gap: '12px' }}>
+                        <label style=${{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', cursor: 'pointer' }}>
+                          <input type="radio" name="provider" value="vllm" checked=${provider === 'vllm'} onChange=${() => handleProviderChange('vllm')} />
+                          vLLM
+                        </label>
+                        <label style=${{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', cursor: 'pointer' }}>
+                          <input type="radio" name="provider" value="ollama" checked=${provider === 'ollama'} onChange=${() => handleProviderChange('ollama')} />
+                          Ollama
+                        </label>
+                        <label style=${{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', cursor: 'pointer' }}>
+                          <input type="radio" name="provider" value="public" checked=${provider === 'public'} onChange=${() => handleProviderChange('public')} />
+                          Public
+                        </label>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>API Endpoint URL</label>
+                      <input
+                        type="text"
+                        value=${apiUrl}
+                        onChange=${e => setApiUrl(e.target.value)}
+                        placeholder="http://127.0.0.1:8000/v1/chat/completions"
+                        style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>Model Name</label>
+                      <input
+                        type="text"
+                        value=${model}
+                        onChange=${e => setModel(e.target.value)}
+                        placeholder="Qwen/Qwen2.5-Coder-7B-Instruct"
+                        style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                      />
+                    </div>
+
+                    ${provider === 'public' && html`
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>API Key (Bearer)</label>
+                        <input
+                          type="password"
+                          value=${apiKey}
+                          onChange=${e => setApiKey(e.target.value)}
+                          placeholder="sk-..."
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                      </div>
+                    `}
+
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '4px', marginBottom: '4px' }}>
+                      <input
+                        type="checkbox"
+                        id="forceScanToggle"
+                        checked=${forceScan}
+                        onChange=${e => setForceScan(e.target.checked)}
+                        style=${{ cursor: 'pointer' }}
+                      />
+                      <label htmlFor="forceScanToggle" style=${{ fontSize: '12px', color: 'var(--text-muted)', cursor: 'pointer', userSelect: 'none' }}>
+                        Force Fresh Scan
+                      </label>
+                    </div>
+
+                     <button
+                      type="submit"
+                      disabled=${loading}
+                      style=${{ background: 'var(--accent-purple)', color: '#fff', padding: '10px', borderRadius: '6px', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'opacity 0.2s', marginTop: '6px' }}
+                    >
+                      ${loading ? html`<${RefreshCwIcon} style=${{ animation: 'spin 1.5s linear infinite' }} />` : html`<${PlayIcon} />`} Run Workspace Map
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${handleSaveGraph}
+                      disabled=${loading}
+                      style=${{ background: 'rgba(52, 211, 153, 0.15)', color: 'var(--accent-green)', border: '1px solid var(--accent-green)', padding: '10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s', marginTop: '4px' }}
+                    >
+                      <${SaveIcon} /> Save Graph State
+                    </button>
+                    <div style=${{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '8px', textAlign: 'center', fontWeight: 'bold' }}>
+                      LLM Calls This Scan: <span style=${{ color: 'var(--accent-purple)' }}>${llmCallCount}</span>
+                    </div>
+                    <div style=${{ marginTop: '10px' }}>
+                      <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <span style=${{ fontSize: '11px', color: 'var(--text-dark)', textTransform: 'uppercase', letterSpacing: '0.5px', fontWeight: 700 }}>Scan Audit Logs</span>
+                        <button
+                          type="button"
+                          onClick=${fetchScanLogs}
+                          style=${{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '10px', cursor: 'pointer', padding: 0 }}
+                        >
+                          Refresh
+                        </button>
+                      </div>
+                      <div
+                        style=${{
+                          background: 'rgba(0, 0, 0, 0.4)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '6px',
+                          padding: '6px 8px',
+                          maxHeight: '110px',
+                          overflowY: 'auto',
+                          fontFamily: 'monospace',
+                          fontSize: '9px',
+                          color: 'var(--text-muted)',
+                          lineHeight: '1.4',
+                          whiteSpace: 'pre-wrap',
+                          wordBreak: 'break-all'
+                        }}
+                      >
+                        ${scanLogs.length > 0 ? scanLogs.map((log, idx) => html`
+                          <div key=${idx} style=${{ borderBottom: '1px solid rgba(255,255,255,0.02)', paddingBottom: '3px', marginBottom: '3px' }}>
+                            ${log}
+                          </div>
+                        `) : html`<span style=${{ color: 'var(--text-dark)' }}>No log history available.</span>`}
+                      </div>
+                    </div>
+                  </form>
+                </div>
+
+                <div style=${{ height: '1px', background: 'var(--border-color)' }}></div>
+
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span style=${{ fontSize: '14px' }}>🔍</span> Exploration Mode
+                  </h2>
+                  <div style=${{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div style=${{ position: 'relative', width: '100%', marginBottom: '4px' }}>
+                      <input
+                        type="text"
+                        value=${searchQuery}
+                        onChange=${e => handleSearchChange(e.target.value)}
+                        placeholder="🔍 Search codebase..."
+                        style=${{
+                          width: '100%',
+                          boxSizing: 'border-box',
+                          background: 'rgba(0, 0, 0, 0.25)',
+                          border: '1px solid var(--border-color)',
+                          padding: '8px 12px',
+                          borderRadius: '6px',
+                          color: '#fff',
+                          fontSize: '13px',
+                          outline: 'none',
+                          transition: 'border-color 0.2s'
+                        }}
+                        onFocus=${e => e.target.style.borderColor = 'var(--accent-purple)'}
+                        onBlur=${e => e.target.style.borderColor = 'var(--border-color)'}
+                      />
+                      ${searchResults.length > 0 && html`
+                        <div
+                          style=${{
+                            position: 'absolute',
+                            top: '100%',
+                            left: 0,
+                            right: 0,
+                            background: 'rgba(13, 17, 28, 0.98)',
+                            border: '1px solid var(--border-color)',
+                            borderRadius: '6px',
+                            boxShadow: '0 4px 12px rgba(0,0,0,0.6)',
+                            zIndex: 1000,
+                            maxHeight: '220px',
+                            overflowY: 'auto',
+                            marginTop: '4px'
+                          }}
+                        >
+                          ${searchResults.map(node => {
+                            let typeBadgeColor = 'var(--accent-purple)';
+                            if (node.type === 'module') typeBadgeColor = 'var(--accent-cyan)';
+                            else if (node.type === 'directory') typeBadgeColor = 'var(--accent-amber)';
+
+                            return html`
+                              <div
+                                key=${node.id}
+                                onClick=${() => handleSelectSearchResult(node)}
+                                style=${{
+                                  padding: '8px 12px',
+                                  fontSize: '12px',
+                                  cursor: 'pointer',
+                                  borderBottom: '1px solid rgba(255,255,255,0.05)',
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  gap: '8px',
+                                  transition: 'background 0.15s'
+                                }}
+                                onMouseEnter=${e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
+                                onMouseLeave=${e => e.currentTarget.style.background = 'transparent'}
+                              >
+                                <span style=${{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 500 }} title=${node.id}>
+                                  ${node.label}
+                                </span>
+                                <span
+                                  style=${{
+                                    fontSize: '8px',
+                                    textTransform: 'uppercase',
+                                    background: 'rgba(255,255,255,0.06)',
+                                    color: typeBadgeColor,
+                                    padding: '2px 4px',
+                                    borderRadius: '3px',
+                                    fontWeight: 'bold',
+                                    flexShrink: 0
+                                  }}
+                                >
+                                  ${node.type}
+                                </span>
+                              </div>
+                            `;
+                          })}
+                        </div>
+                      `}
+                    </div>
+                    <label style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', userSelect: 'none' }}>
+                      <input
+                        type="checkbox"
+                        checked=${exploreOnClick}
+                        onChange=${e => setExploreOnClick(e.target.checked)}
+                        style=${{ cursor: 'pointer' }}
+                      />
+                      Explore on Click (Drill-down)
+                    </label>
+                    <label style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', userSelect: 'none' }}>
+                      <input
+                        type="checkbox"
+                        checked=${showNodeLabels}
+                        onChange=${e => setShowNodeLabels(e.target.checked)}
+                        style=${{ cursor: 'pointer' }}
+                      />
+                      Show Active Node Labels
+                    </label>
+                    <button
+                      type="button"
+                      onClick=${() => setExpandedNodeIds(new Set())}
+                      style=${{
+                        background: 'rgba(239, 68, 68, 0.15)',
+                        color: '#f87171',
+                        border: '1px solid rgba(239, 68, 68, 0.3)',
+                        padding: '8px 12px',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        transition: 'all 0.2s',
+                        width: '100%'
+                      }}
+                    </button>
+                    <button
+                      type="button"
+                      onClick=${() => {
+                        setLayoutIterations(90);
+                        setStatusMsg({ type: 'info', text: 'Running layout physics...' });
+                      }}
+                      style=${{
+                        background: 'rgba(139, 92, 246, 0.15)',
+                        color: 'var(--accent-purple)',
+                        border: '1px solid rgba(139, 92, 246, 0.3)',
+                        padding: '8px 12px',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        transition: 'all 0.2s',
+                        width: '100%',
+                        marginTop: '4px'
+                      }}
+                      onMouseEnter=${(e) => { e.target.style.background = 'rgba(139, 92, 246, 0.25)' }}
+                      onMouseLeave=${(e) => { e.target.style.background = 'rgba(139, 92, 246, 0.15)' }}
+                    >
+                      Recalculate Layout (Fan Out)
+                    </button>
+                  </div>
+                </div>
+
+                <div style=${{ height: '1px', background: 'var(--border-color)' }}></div>
+
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <${CpuIcon} /> Agent Trace Linker
+                  </h2>
+                  <form onSubmit=${handleTraceIngest} style=${{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>Log File Path</label>
+                      <input
+                        type="text"
+                        value=${tracePath}
+                        onChange=${e => setTracePath(e.target.value)}
+                        placeholder="/path/to/trace.json"
+                        style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      disabled=${loading || !tracePath}
+                      style=${{ background: 'transparent', border: '1px solid var(--accent-pink)', color: 'var(--accent-pink)', padding: '8px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s' }}
+                    >
+                      <${SendIcon} /> Load Trace Steps
+                    </button>
+                  </form>
+                </div>
+
+                <div style=${{ height: '1px', background: 'var(--border-color)' }}></div>
+
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <${SlidersIcon} /> Overlay Filters
+                  </h2>
+                  <div style=${{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <label style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                      <input type="checkbox" checked=${filterCode} onChange=${e => { setFilterCode(e.target.checked); }} />
+                      <span style=${{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-purple)' }}></span>
+                      Code Structures
+                    </label>
+                    <label style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                      <input type="checkbox" checked=${filterAgent} onChange=${e => { setFilterAgent(e.target.checked); }} />
+                      <span style=${{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-pink)' }}></span>
+                      Agent Executions
+                    </label>
+                    <label style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                      <input type="checkbox" checked=${filterTool} onChange=${e => { setFilterTool(e.target.checked); }} />
+                      <span style=${{ width: '8px', height: '8px', borderRadius: '50%', background: 'var(--accent-green)' }}></span>
+                      Tool Calls
+                    </label>
+                    <label style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                      <input type="checkbox" checked=${filterExternal} onChange=${e => { setFilterExternal(e.target.checked); }} />
+                      <span style=${{ width: '8px', height: '8px', borderRadius: '50%', background: 'transparent', border: '1.5px dashed var(--accent-purple)' }}></span>
+                      External Resources
+                    </label>
+                    <label style=${{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                      <input type="checkbox" checked=${filterMissing} onChange=${e => { setFilterMissing(e.target.checked); }} />
+                      <span style=${{ width: '8px', height: '8px', borderRadius: '50%', background: 'transparent', border: '1.5px dotted hsl(0,0%,50%)' }}></span>
+                      Missing Files
+                    </label>
+                  </div>
+                </div>
+
+                <div style=${{ height: '1px', background: 'var(--border-color)', margin: '16px 0' }}></div>
+
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <${InfoIcon} /> Map Legend
+                  </h2>
+                  <div style=${{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style=${{ width: '10px', height: '10px', borderRadius: '4px', background: 'var(--accent-amber)', border: '1px solid #fff' }}></div>
+                      Folder Directory
+                    </div>
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style=${{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--accent-purple)', border: '1px solid #fff' }}></div>
+                      Local Component / File
+                    </div>
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style=${{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--accent-cyan)', border: '1px solid #fff' }}></div>
+                      Module Namespace
+                    </div>
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style=${{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--accent-html)', border: '1px solid #fff' }}></div>
+                      HTML Component / Block
+                    </div>
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style=${{ width: '10px', height: '10px', borderRadius: '50%', background: 'var(--accent-blue)', border: '1px solid #fff' }}></div>
+                      Lua Component / Block
+                    </div>
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style=${{ width: '10px', height: '10px', borderRadius: '50%', background: 'transparent', border: '2px dashed var(--accent-purple)' }}></div>
+                      External Resource (API, DB)
+                    </div>
+                    <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style=${{ width: '10px', height: '10px', borderRadius: '50%', background: 'transparent', border: '2px dotted hsl(0,0%,50%)' }}></div>
+                      Missing / Out-of-Scope File
+                    </div>
+                  </div>
+                </div>
+              ` : html`
+                <!-- Chain Builder Left Panel Content -->
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <${DatabaseIcon} /> Presets Directory
+                  </h2>
+                  <div style=${{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>Load Chain Preset</label>
+                      <select
+                        value=${selectedChainName}
+                        onChange=${e => selectChainPreset(e.target.value)}
+                        style=${{ width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
+                      >
+                        <option value="">-- Select Preset --</option>
+                        ${savedChains.map(c => html`<option key=${c.name} value=${c.name}>${c.name}</option>`)}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>Save Current Chain</label>
+                      <div style=${{ display: 'flex', gap: '8px' }}>
+                        <input
+                          type="text"
+                          value=${selectedChainName}
+                          onChange=${e => setSelectedChainName(e.target.value)}
+                          placeholder="chain-name"
+                          style=${{ flex: 1, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                        <button
+                          onClick=${() => saveCurrentChain(selectedChainName)}
+                          style=${{ background: 'var(--accent-purple)', color: '#fff', border: 'none', borderRadius: '6px', padding: '8px 12px', fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style=${{ height: '1px', background: 'var(--border-color)' }}></div>
+
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <${CpuIcon} /> Builder Elements
+                  </h2>
+                  <div style=${{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <button
+                      onClick=${spawnStashNode}
+                      style=${{ background: 'transparent', border: '1px solid var(--accent-cyan)', color: 'var(--accent-cyan)', padding: '10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s' }}
+                    >
+                      Spawn Stash Node
+                    </button>
+                    <button
+                      onClick=${spawnAgentNode}
+                      style=${{ background: 'transparent', border: '1px solid var(--accent-purple)', color: 'var(--accent-purple)', padding: '10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s' }}
+                    >
+                      Spawn Agent Node
+                    </button>
+                    <button
+                      onClick=${spawnTextSlicerNode}
+                      style=${{ background: 'transparent', border: '1px solid #fb923c', color: '#fb923c', padding: '10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s' }}
+                    >
+                      Spawn Text Slicer
+                    </button>
+                    <button
+                      onClick=${spawnContextPadderNode}
+                      style=${{ background: 'transparent', border: '1px solid #facc15', color: '#facc15', padding: '10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s' }}
+                    >
+                      Spawn Context Padder
+                    </button>
+                    <button
+                      onClick=${spawnOutputNode}
+                      style=${{ background: 'transparent', border: '1px solid var(--accent-green)', color: 'var(--accent-green)', padding: '10px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s' }}
+                    >
+                      Spawn Output Node
+                    </button>
+                  </div>
+                </div>
+
+                <div style=${{ height: '1px', background: 'var(--border-color)' }}></div>
+
+                <div>
+                  <h2 style=${{ fontSize: '15px', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <${SlidersIcon} /> Pipeline Controls
+                  </h2>
+                  <div style=${{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                    <div>
+                      <label style=${{ fontSize: '11px', color: 'var(--text-dark)', display: 'block', marginBottom: '4px' }}>Max Loop Hops Limit</label>
+                      <input
+                        type="number"
+                        min="1"
+                        max="20"
+                        value=${maxHops}
+                        onChange=${e => setMaxHops(parseInt(e.target.value) || 5)}
+                        style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                      />
+                    </div>
+                    <button
+                      onClick=${runChainExecution}
+                      disabled=${loading}
+                      style=${{ background: 'var(--accent-pink)', color: '#fff', padding: '12px', borderRadius: '6px', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', fontWeight: 600, fontSize: '13px', transition: 'all 0.2s' }}
+                    >
+                      ${loading ? html`<span className="pulse-glow">Executing...</span>` : html`Run Chain Pipeline`}
+                    </button>
+                  </div>
+                </div>
+              `}
+            </div>
+
+            <!-- Right Inspector panel (conditional layout) -->
+            ${activeTab === 'codeMap' ? html`
+              ${activeInspectorNode && (isInspectorCollapsed ? html`
+                <button
+                  onClick=${() => setIsInspectorCollapsed(false)}
+                  className="glass-panel"
+                  style=${{
+                    position: 'absolute',
+                    top: '20px',
+                    right: '60px',
+                    padding: '10px 16px',
+                    zIndex: 10,
+                    color: '#fff',
+                    background: 'var(--bg-panel)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+                  }}
+                >
+                  ◀ Expand Details
+                </button>
+              ` : html`
+                <div
+                  className="glass-panel"
+                  style=${{
+                    position: 'absolute',
+                    top: '20px',
+                    right: '60px',
+                    width: '380px',
+                    padding: '24px',
+                    zIndex: 10,
+                    maxHeight: 'calc(100vh - 40px)',
+                    overflowY: 'auto',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '15px'
+                  }}
+                >
+                  <div>
+                    <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <span
+                        style=${{
+                          fontSize: '11px',
+                          fontWeight: 800,
+                          textTransform: 'uppercase',
+                          letterSpacing: '1px',
+                          padding: '3px 8px',
+                          borderRadius: '4px',
+                          background: 
+                            activeInspectorNode.type === 'module' ? 'rgba(56, 189, 248, 0.15)' :
+                            activeInspectorNode.type === 'directory' ? 'rgba(245, 158, 11, 0.15)' :
+                            activeInspectorNode.type === 'class' ? 'rgba(245, 158, 11, 0.15)' :
+                            activeInspectorNode.type === 'struct' ? 'rgba(245, 158, 11, 0.15)' :
+                            activeInspectorNode.type === 'agent' ? 'rgba(244, 114, 182, 0.15)' :
+                            activeInspectorNode.type === 'tool' ? 'rgba(52, 211, 153, 0.15)' :
+                            'rgba(167, 139, 250, 0.15)',
+                          color:
+                            activeInspectorNode.type === 'module' ? 'var(--accent-cyan)' :
+                            activeInspectorNode.type === 'directory' ? 'var(--accent-amber)' :
+                            activeInspectorNode.type === 'class' ? 'var(--accent-amber)' :
+                            activeInspectorNode.type === 'struct' ? 'var(--accent-amber)' :
+                            activeInspectorNode.type === 'agent' ? 'var(--accent-pink)' :
+                            activeInspectorNode.type === 'tool' ? 'var(--accent-green)' :
+                            'var(--accent-purple)'
+                        }}
+                      >
+                        ${activeInspectorNode.type}
+                      </span>
+                      <div style=${{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        ${activeInspectorNode.language && html`
+                          <span style=${{ fontSize: '11px', color: 'var(--text-dark)', textTransform: 'uppercase' }}>
+                            ${activeInspectorNode.language}
+                          </span>
+                        `}
+                        <button
+                          onClick=${() => setIsInspectorCollapsed(true)}
+                          style=${{
+                            background: 'transparent',
+                            border: 'none',
+                            color: 'var(--text-muted)',
+                            cursor: 'pointer',
+                            fontSize: '11px',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            border: '1px solid var(--border-color)'
+                          }}
+                        >
+                          Collapse ✕
+                        </button>
+                      </div>
+                    </div>
+                    <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
+                      <h3 className="mono" style=${{ margin: 0, fontSize: '16px', color: '#fff', wordBreak: 'break-all', flex: 1 }}>
+                        ${activeInspectorNode.id}
+                      </h3>
+                      ${exploreOnClick && html`
+                        <button
+                          onClick=${() => {
+                            setExpandedNodeIds(prev => {
+                              const next = new Set(prev);
+                              if (next.has(activeInspectorNode.id)) {
+                                next.delete(activeInspectorNode.id);
+                              } else {
+                                next.add(activeInspectorNode.id);
+                              }
+                              return next;
+                            });
+                          }}
+                          style=${{
+                            background: expandedNodeIds.has(activeInspectorNode.id) ? 'rgba(239, 68, 68, 0.15)' : 'rgba(139, 92, 246, 0.15)',
+                            color: expandedNodeIds.has(activeInspectorNode.id) ? '#f87171' : 'var(--accent-purple)',
+                            border: expandedNodeIds.has(activeInspectorNode.id) ? '1px solid rgba(239, 68, 68, 0.3)' : '1px solid rgba(139, 92, 246, 0.3)',
+                            borderRadius: '4px',
+                            padding: '3px 8px',
+                            fontSize: '11px',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            marginLeft: '10px',
+                            flexShrink: 0
+                          }}
+                        >
+                          ${expandedNodeIds.has(activeInspectorNode.id) ? 'Collapse Connections' : 'Expand Connections'}
+                        </button>
+                      `}
+                    </div>
+                  </div>
+
+                  <div style=${{ height: '1px', background: 'var(--border-color)' }}></div>
+
+                  <div>
+                    <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                      <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: 0, letterSpacing: '0.5px' }}>
+                        Core Business Goal
+                      </h4>
+                      ${(activeInspectorNode.type === 'function' || activeInspectorNode.type === 'module') && html`
+                        <span style=${{
+                          fontSize: '9px',
+                          fontWeight: 'bold',
+                          padding: '1px 5px',
+                          borderRadius: '3px',
+                          border: activeInspectorNode.enriched ? '1px solid var(--accent-green)' : '1px solid var(--border-color)',
+                          color: activeInspectorNode.enriched ? 'var(--accent-green)' : 'var(--text-muted)',
+                          background: activeInspectorNode.enriched ? 'rgba(52, 211, 153, 0.1)' : 'rgba(255,255,255,0.05)'
+                        }}>
+                          ${activeInspectorNode.enriched ? 'Semantic Enriched' : 'Deterministic Only'}
+                        </span>
+                      `}
+                    </div>
+                    <p style=${{ margin: 0, fontSize: '13px', color: 'var(--text-main)', lineHeight: '1.4' }}>
+                      ${activeInspectorNode.goal || ((activeInspectorNode.type === 'function' || activeInspectorNode.type === 'module') ? 'Pending semantic enrichment...' : 'No goal summary extracted.')}
+                    </p>
+                    ${!activeInspectorNode.enriched && (activeInspectorNode.type === 'function' || activeInspectorNode.type === 'module') && html`
+                      <div style=${{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '6px', fontStyle: 'italic' }}>
+                        💡 Click this node again to trigger LLM semantic enrichment.
+                      </div>
+                    `}
+                  </div>
+
+                  ${activeInspectorNode.filepath && html`
+                    <div>
+                      <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: '0 0 4px 0', letterSpacing: '0.5px' }}>
+                        Location
+                      </h4>
+                      <span className="mono" style=${{ fontSize: '12px', color: 'var(--accent-cyan)', wordBreak: 'break-all' }}>
+                        ${activeInspectorNode.filepath}
+                      </span>
+                    </div>
+                  `}
+
+                  ${activeInspectorNode.signature && html`
+                    <div>
+                      <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: '0 0 6px 0', letterSpacing: '0.5px' }}>
+                        Signature
+                      </h4>
+                      <pre className="mono" style=${{ margin: 0, padding: '8px 12px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '12px', color: '#f3f4f6', overflowX: 'auto' }}>
+                        ${activeInspectorNode.signature}
+                      </pre>
+                    </div>
+                  `}
+
+                  ${renderNodeConnections(activeInspectorNode)}
+
+                  ${activeInspectorNode.type === 'agent' && html`
+                    <div>
+                      <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: '0 0 4px 0', letterSpacing: '0.5px' }}>
+                        Prompt Log
+                      </h4>
+                      <pre className="mono" style=${{ margin: 0, padding: '8px 12px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '11px', color: 'var(--text-muted)', maxHeight: '120px', overflowY: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                        ${activeInspectorNode.prompt}
+                      </pre>
+                    </div>
+                    <div>
+                      <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: '0 0 4px 0', letterSpacing: '0.5px' }}>
+                        Output Response
+                      </h4>
+                      <pre className="mono" style=${{ margin: 0, padding: '8px 12px', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', borderRadius: '6px', fontSize: '11px', color: 'var(--text-main)', maxHeight: '120px', overflowY: 'auto', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+                        ${activeInspectorNode.output}
+                      </pre>
+                    </div>
+                    ${activeInspectorNode.tools && activeInspectorNode.tools.length > 0 && html`
+                      <div>
+                        <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: '0 0 6px 0', letterSpacing: '0.5px' }}>
+                          Tools Triggered
+                        </h4>
+                        <div style=${{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                          ${activeInspectorNode.tools.map(tool => html`
+                            <span key=${tool} className="mono" style=${{ fontSize: '11px', padding: '2px 6px', borderRadius: '4px', background: 'rgba(52, 211, 153, 0.1)', color: 'var(--accent-green)', border: '1px solid rgba(52, 211, 153, 0.15)' }}>
+                              ${tool}
+                            </span>
+                          `)}
+                        </div>
+                      </div>
+                    `}
+                  `}
+                </div>
+              `)}
+            ` : html`
+              <!-- Chain Builder Inspector Panel: Shows Node Inspector if a node is selected, else shows general instructions -->
+              ${(selectedNodes.length > 0 && (
+                selectedNodes[0].type === 'agentNode' || 
+                selectedNodes[0].type === 'stashInputNode' || 
+                selectedNodes[0].type === 'globalOutputNode' ||
+                selectedNodes[0].type === 'textSlicerNode' ||
+                selectedNodes[0].type === 'contextPadderNode'
+              )) ? (isInspectorCollapsed ? html`
+                <button
+                  onClick=${() => setIsInspectorCollapsed(false)}
+                  className="glass-panel"
+                  style=${{
+                    position: 'absolute',
+                    top: '20px',
+                    right: '60px',
+                    padding: '10px 16px',
+                    zIndex: 10,
+                    color: '#fff',
+                    background: 'var(--bg-panel)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+                  }}
+                >
+                  ◀ Expand Inspector
+                </button>
+              ` : html`
+                <div
+                  className="glass-panel"
+                  style=${{
+                    position: 'absolute',
+                    top: '20px',
+                    right: '60px',
+                    width: '380px',
+                    padding: '24px',
+                    zIndex: 10,
+                    maxHeight: 'calc(100vh - 40px)',
+                    overflowY: 'auto',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '15px'
+                  }}
+                >
+                  <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <span style=${{
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '1px',
+                      padding: '3px 8px',
+                      borderRadius: '4px',
+                      background: 
+                        selectedNodes[0].type === 'agentNode' ? 'rgba(167, 139, 250, 0.15)' :
+                        selectedNodes[0].type === 'globalOutputNode' ? 'rgba(52, 211, 153, 0.15)' :
+                        selectedNodes[0].type === 'textSlicerNode' ? 'rgba(251, 146, 60, 0.15)' :
+                        selectedNodes[0].type === 'contextPadderNode' ? 'rgba(250, 204, 21, 0.15)' :
+                        'rgba(56, 189, 248, 0.15)',
+                      color:
+                        selectedNodes[0].type === 'agentNode' ? 'var(--accent-purple)' :
+                        selectedNodes[0].type === 'globalOutputNode' ? 'var(--accent-green)' :
+                        selectedNodes[0].type === 'textSlicerNode' ? '#fb923c' :
+                        selectedNodes[0].type === 'contextPadderNode' ? '#facc15' :
+                        'var(--accent-cyan)'
+                    }}>
+                      ${
+                        selectedNodes[0].type === 'agentNode' ? 'Agent Node' : 
+                        selectedNodes[0].type === 'globalOutputNode' ? 'Compiled Output' : 
+                        selectedNodes[0].type === 'textSlicerNode' ? 'Text Slicer' :
+                        selectedNodes[0].type === 'contextPadderNode' ? 'Context Padder' :
+                        'Stash Input'
+                      }
+                    </span>
+                    <button
+                      onClick=${() => setIsInspectorCollapsed(true)}
+                      style=${{
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        fontSize: '11px',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border-color)'
+                      }}
+                    >
+                      Collapse ✕
+                    </button>
+                  </div>
+                  <span className="mono" style=${{ fontSize: '10px', color: 'var(--text-dark)' }}>
+                    ID: ${selectedNodes[0].id}
+                  </span>
+
+                  ${selectedNodes[0].type === 'agentNode' ? html`
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Display Label</label>
+                        <input
+                          type="text"
+                          value=${selectedNodes[0].data?.label || ''}
+                          onChange=${e => updateSelectedNodeData('label', e.target.value)}
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>System Prompt (Persona)</label>
+                        <textarea
+                          rows=${3}
+                          value=${selectedNodes[0].data?.system_prompt || ''}
+                          onChange=${e => updateSelectedNodeData('system_prompt', e.target.value)}
+                          placeholder="You are an expert coder."
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Prompt Template</label>
+                        <textarea
+                          rows=${4}
+                          value=${selectedNodes[0].data?.prompt || ''}
+                          onChange=${e => updateSelectedNodeData('prompt', e.target.value)}
+                          placeholder="Analyze: {input}"
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                        />
+                        <span style=${{ fontSize: '10px', color: 'var(--text-dark)' }}>Tip: Use <code>{input}</code> to insert parent output context.</span>
+                      </div>
+
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Model Name Override</label>
+                        <input
+                          type="text"
+                          value=${selectedNodes[0].data?.model || ''}
+                          onChange=${e => updateSelectedNodeData('model', e.target.value)}
+                          placeholder="Keep empty to use global model"
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                      </div>
+
+                      <div>
+                        <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                          <label style=${{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Temperature</label>
+                          <span className="mono" style=${{ fontSize: '11px', color: 'var(--accent-purple)' }}>${selectedNodes[0].data?.temperature ?? 0.2}</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.1"
+                          value=${selectedNodes[0].data?.temperature ?? 0.2}
+                          onChange=${e => updateSelectedNodeData('temperature', parseFloat(e.target.value))}
+                          style=${{ width: '100%', accentColor: 'var(--accent-purple)' }}
+                        />
+                      </div>
+
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Expected Input Shape</label>
+                        <select
+                          value=${selectedNodes[0].data?.expected_input_shape || 'text'}
+                          onChange=${e => updateSelectedNodeData('expected_input_shape', e.target.value)}
+                          style=${{ width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
+                        >
+                          <option value="text">Text (raw string)</option>
+                          <option value="json">Structured JSON</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Post Processor</label>
+                        <select
+                          value=${selectedNodes[0].data?.post_processor || ''}
+                          onChange=${e => updateSelectedNodeData('post_processor', e.target.value)}
+                          style=${{ width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
+                        >
+                          <option value="">None</option>
+                          <option value="strip_markdown">Strip Markdown Fences</option>
+                          <option value="clean_json">Extract JSON Block</option>
+                        </select>
+                      </div>
+
+                      <!-- Chat Steering History & Input -->
+                      <div style=${{ borderTop: '1px solid var(--border-color)', paddingTop: '15px', marginTop: '10px' }}>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '8px', textTransform: 'uppercase', fontWeight: 600 }}>Interactive Chat Steering</label>
+                        
+                        <!-- Chat History Window -->
+                        <div style=${{
+                          background: 'rgba(0,0,0,0.3)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: '8px',
+                          padding: '10px',
+                          maxHeight: '200px',
+                          overflowY: 'auto',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '10px',
+                          marginBottom: '10px'
+                        }}>
+                          ${(selectedNodes[0].data?.chatHistory || [
+                            selectedNodes[0].data?.prompt ? { role: 'user', content: selectedNodes[0].data?.prompt } : null,
+                            selectedNodes[0].data?.output ? { role: 'assistant', content: selectedNodes[0].data?.output } : null
+                          ].filter(Boolean)).map((msg, index) => html`
+                            <div key=${index} style=${{
+                              alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                              background: msg.role === 'user' ? 'rgba(139, 92, 246, 0.2)' : 'rgba(255, 255, 255, 0.05)',
+                              border: msg.role === 'user' ? '1px solid rgba(139, 92, 246, 0.3)' : '1px solid var(--border-color)',
+                              borderRadius: '6px',
+                              padding: '6px 10px',
+                              maxWidth: '85%',
+                              fontSize: '11px',
+                              color: msg.role === 'user' ? '#fff' : 'var(--text-main)'
+                            }}>
+                              <div style=${{ fontWeight: 700, fontSize: '9px', textTransform: 'uppercase', color: msg.role === 'user' ? 'var(--accent-purple)' : 'var(--accent-pink)', marginBottom: '3px' }}>
+                                  ${msg.role}
+                              </div>
+                              <div style=${{ whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
+                                ${msg.content || (selectedNodes[0].data?.status === 'running' && index === (selectedNodes[0].data?.chatHistory?.length - 1) ? '▋' : '')}
+                              </div>
+                            </div>
+                          `)}
+                        </div>
+
+                        <!-- Steer Input form -->
+                        <div style=${{ display: 'flex', gap: '8px' }}>
+                          <input
+                            type="text"
+                            value=${steerPrompt}
+                            onChange=${e => setSteerPrompt(e.target.value)}
+                            placeholder="Type follow-up guidance..."
+                            style=${{ flex: 1, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '12px' }}
+                            onKeyDown=${e => { if (e.key === 'Enter') handleSteerAgent(selectedNodes[0].id); }}
+                          />
+                          <button
+                            onClick=${() => handleSteerAgent(selectedNodes[0].id)}
+                            disabled=${loading || !steerPrompt.trim()}
+                            style=${{ background: 'var(--accent-pink)', color: '#fff', border: 'none', borderRadius: '6px', padding: '8px 12px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                          >
+                            Steer
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ` : selectedNodes[0].type === 'globalOutputNode' ? html`
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                      <div>
+                        <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: '0 0 6px 0', letterSpacing: '0.5px' }}>Compiled Output Summary</h4>
+                        <div style=${{ fontSize: '12px', background: 'rgba(0,0,0,0.25)', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)', maxHeight: '350px', overflowY: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
+                          ${selectedNodes[0].data?.output || 'No outputs compiled yet.'}
+                        </div>
+                      </div>
+                    </div>
+                  ` : selectedNodes[0].type === 'textSlicerNode' ? html`
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Display Label</label>
+                        <input
+                          type="text"
+                          value=${selectedNodes[0].data?.label || 'Text Slicer'}
+                          onChange=${e => updateSelectedNodeData('label', e.target.value)}
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                      </div>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Slice Type</label>
+                        <select
+                          value=${selectedNodes[0].data?.slice_type || 'delimiter'}
+                          onChange=${e => updateSelectedNodeData('slice_type', e.target.value)}
+                          style=${{ width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
+                        >
+                          <option value="delimiter">Delimiter Split</option>
+                          <option value="regex">Regex Capture</option>
+                          <option value="substring">Substring Extract (find & trim prefix)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Rule / Pattern</label>
+                        <input
+                          type="text"
+                          value=${selectedNodes[0].data?.rule || ''}
+                          onChange=${e => updateSelectedNodeData('rule', e.target.value)}
+                          placeholder="e.g. \\n or def \\w+"
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                      </div>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Match/Split Index (0-indexed)</label>
+                        <input
+                          type="text"
+                          value=${selectedNodes[0].data?.index || '0'}
+                          onChange=${e => updateSelectedNodeData('index', e.target.value)}
+                          placeholder="e.g. 0 or -1"
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                      </div>
+                      ${selectedNodes[0].data?.output && html`
+                        <div>
+                          <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Output Slice Preview</label>
+                          <div style=${{ fontSize: '11px', background: 'rgba(0,0,0,0.25)', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', maxHeight: '150px', overflowY: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
+                            ${selectedNodes[0].data?.output}
+                          </div>
+                        </div>
+                      `}
+                    </div>
+                  ` : selectedNodes[0].type === 'contextPadderNode' ? html`
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Display Label</label>
+                        <input
+                          type="text"
+                          value=${selectedNodes[0].data?.label || 'Context Padder'}
+                          onChange=${e => updateSelectedNodeData('label', e.target.value)}
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                        />
+                      </div>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Pad Format</label>
+                        <select
+                          value=${selectedNodes[0].data?.pad_format || 'markdown'}
+                          onChange=${e => updateSelectedNodeData('pad_format', e.target.value)}
+                          style=${{ width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
+                        >
+                          <option value="markdown">Markdown Fenced Code Block</option>
+                          <option value="custom">Plain Custom Wrap</option>
+                        </select>
+                      </div>
+                      ${selectedNodes[0].data?.pad_format !== 'custom' && html`
+                        <div>
+                          <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Language Tag</label>
+                          <input
+                            type="text"
+                            value=${selectedNodes[0].data?.language_tag || 'python'}
+                            onChange=${e => updateSelectedNodeData('language_tag', e.target.value)}
+                            placeholder="e.g. python, rust, javascript"
+                            style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px' }}
+                          />
+                        </div>
+                      `}
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Prefix Template</label>
+                        <textarea
+                          rows=${2}
+                          value=${selectedNodes[0].data?.prefix_template || ''}
+                          onChange=${e => updateSelectedNodeData('prefix_template', e.target.value)}
+                          placeholder="Instructions before the code block"
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                        />
+                      </div>
+                      <div>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Suffix Template</label>
+                        <textarea
+                          rows=${2}
+                          value=${selectedNodes[0].data?.suffix_template || ''}
+                          onChange=${e => updateSelectedNodeData('suffix_template', e.target.value)}
+                          placeholder="Instructions after the code block"
+                          style=${{ width: '100%', boxSizing: 'border-box', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', resize: 'vertical' }}
+                        />
+                      </div>
+                      ${selectedNodes[0].data?.output && html`
+                        <div>
+                          <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Output Padded Preview</label>
+                          <div style=${{ fontSize: '11px', background: 'rgba(0,0,0,0.25)', padding: '8px', borderRadius: '6px', border: '1px solid var(--border-color)', maxHeight: '150px', overflowY: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
+                            ${selectedNodes[0].data?.output}
+                          </div>
+                        </div>
+                      `}
+                    </div>
+                  ` : html`
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+                      <div style=${{ marginBottom: '12px' }}>
+                        <label style=${{ fontSize: '11px', color: 'var(--text-muted)', display: 'block', marginBottom: '4px', textTransform: 'uppercase' }}>Input Selection Vector</label>
+                        <select
+                          value=${selectedNodes[0].data?.input_vector || 'static'}
+                          onChange=${e => updateSelectedNodeData('input_vector', e.target.value)}
+                          style=${{ width: '100%', background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', padding: '8px', borderRadius: '6px', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
+                        >
+                          <option value="static">Static (Use saved stash below)</option>
+                          <option value="dynamic">Dynamic (Inherit main map active stash at runtime)</option>
+                        </select>
+                      </div>
+                      <div>
+                        <h4 style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', margin: '0 0 6px 0', letterSpacing: '0.5px' }}>Stashed Entities</h4>
+                        <div style=${{ display: 'flex', flexDirection: 'column', gap: '4px', maxHeight: '200px', overflowY: 'auto' }}>
+                          ${(selectedNodes[0].data?.stashed_node_ids || []).map(id => html`
+                            <div key=${id} className="mono" style=${{ fontSize: '10px', background: 'rgba(255,255,255,0.05)', padding: '4px 6px', borderRadius: '4px' }}>
+                              ${id}
+                            </div>
+                          `)}
+                        </div>
+                      </div>
+                      <button
+                        onClick=${syncStashNode}
+                        style=${{ background: 'transparent', border: '1px solid var(--accent-cyan)', color: 'var(--accent-cyan)', padding: '8px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                      >
+                        Sync with Active Stash
+                      </button>
+                    </div>
+                  `}
+                </div>
+              `) : html`
+                <div
+                  className="glass-panel"
+                  style=${{
+                    position: 'absolute',
+                    top: '20px',
+                    right: '20px',
+                    width: '380px',
+                    padding: '24px',
+                    zIndex: 10,
+                    color: 'var(--text-muted)',
+                    fontSize: '13px'
+                  }}
+                >
+                  <h3 style=${{ color: '#fff', marginTop: 0, fontSize: '15px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Chain Instructions</h3>
+                  <ol style=${{ paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '8px', margin: '12px 0 0 0' }}>
+                    <li>Stash codebase files from the <strong>Code Map</strong> tab.</li>
+                    <li>Go to the <strong>Agent Chain Builder</strong>, spawn a <strong>Stash Node</strong>.</li>
+                    <li>Spawn one or more <strong>Agent Nodes</strong>.</li>
+                    <li>Connect the nodes by dragging edges from right handle to left handle (Stash -> Agent 1 -> Agent 2).</li>
+                    <li>Select an Agent Node to edit its Prompt Template and parameters here.</li>
+                    <li>Click <strong>Run Chain Pipeline</strong> in the Left Panel to execute!</li>
+                  </ol>
+                </div>
+              `}
+            `}
+
+            <!-- Context Stash Drawer -->
+            ${activeTab === 'codeMap' && (isStashCollapsed ? html`
+              <button
+                onClick=${() => setIsStashCollapsed(false)}
+                className="glass-panel"
+                style=${{
+                  position: 'absolute',
+                  top: '20px',
+                  right: '460px',
+                  padding: '10px 16px',
+                  zIndex: 10,
+                  color: '#fff',
+                  background: 'var(--bg-panel)',
+                  border: '1px solid var(--border-color)',
+                  borderRadius: '8px',
+                  cursor: 'pointer',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
+                }}
+              >
+                ◀ Expand Stash (${activeStash.length})
+              </button>
+            ` : html`
+              <div
+                className="glass-panel"
+                style=${{
+                  position: 'absolute',
+                  top: '20px',
+                  right: '460px',
+                  width: '320px',
+                  padding: '20px',
+                  zIndex: 10,
+                  maxHeight: 'calc(100vh - 250px)',
+                  overflowY: 'auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '15px'
+                }}
+              >
+                <div>
+                  <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <h3 style=${{ fontSize: '15px', margin: 0, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
+                      Selected on Canvas (${selectedNodes.length})
+                    </h3>
+                    <button
+                      onClick=${() => setIsStashCollapsed(true)}
+                      style=${{
+                        background: 'transparent',
+                        border: 'none',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        fontSize: '11px',
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        border: '1px solid var(--border-color)'
+                      }}
+                    >
+                      Collapse ✕
+                    </button>
+                  </div>
+                  ${selectedNodes.length > 0 ? html`
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style=${{ maxHeight: '120px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        ${selectedNodes.map(node => html`
+                          <div key=${node.id} className="mono" style=${{ fontSize: '11px', background: 'rgba(255,255,255,0.05)', padding: '4px 8px', borderRadius: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style=${{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap', maxWidth: '180px' }}>
+                              ${node.data?.label || node.id}
+                            </span>
+                            <span style=${{ fontSize: '9px', color: 'var(--text-dark)', textTransform: 'uppercase' }}>
+                              ${node.data?.type}
+                            </span>
+                          </div>
+                        `)}
+                      </div>
+                      <button
+                        onClick=${addToStash}
+                        style=${{ background: 'transparent', border: '1px solid var(--accent-purple)', color: 'var(--accent-purple)', padding: '6px 10px', borderRadius: '6px', cursor: 'pointer', fontSize: '12px', fontWeight: 600, transition: 'all 0.2s', marginTop: '4px' }}
+                      >
+                        + Add Selected to Stash
+                      </button>
+                    </div>
+                  ` : html`
+                    <p style=${{ fontSize: '12px', color: 'var(--text-dark)', margin: 0 }}>
+                      Highlight dots on the canvas using box-select or Shift-click.
+                    </p>
+                  `}
+                </div>
+
+                <div style=${{ height: '1px', background: 'var(--border-color)' }}></div>
+
+                <div>
+                  <div style=${{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                    <h3 style=${{ fontSize: '15px', margin: 0, textTransform: 'uppercase', letterSpacing: '0.5px', color: 'var(--text-muted)' }}>
+                      Active Stash (${activeStash.length})
+                    </h3>
+                    ${activeStash.length > 0 && html`
+                      <button onClick=${clearStash} style=${{ background: 'transparent', border: 'none', color: '#f87171', fontSize: '11px', cursor: 'pointer' }}>
+                        Clear All
+                      </button>
+                    `}
+                  </div>
+                  ${activeStash.length > 0 ? html`
+                    <div style=${{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '180px', overflowY: 'auto' }}>
+                      ${activeStash.map(item => html`
+                        <div key=${item.id} className="mono" style=${{ fontSize: '11px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-color)', padding: '6px 8px', borderRadius: '4px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div style=${{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '230px' }}>
+                            <span style=${{ color: '#fff', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                              ${item.label || item.id}
+                            </span>
+                            <span style=${{ fontSize: '9px', color: 'var(--text-muted)', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                              ${item.filepath}
+                            </span>
+                          </div>
+                          <button
+                            onClick=${() => removeFromStash(item.id)}
+                            style=${{ background: 'transparent', border: 'none', color: 'var(--text-dark)', cursor: 'pointer', fontSize: '12px', padding: '0 4px' }}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      `)}
+                    </div>
+                  ` : html`
+                    <p style=${{ fontSize: '12px', color: 'var(--text-dark)', margin: 0 }}>
+                      Stash is currently empty. Add entities to package codebase context.
+                    </p>
+                  `}
+                </div>
+              </div>
+            `)}
+
+            <!-- Bottom Execution Tray -->
+            ${activeTab === 'codeMap' && html`
+              <div
+                className="glass-panel"
+                style=${{
+                  position: 'absolute',
+                  bottom: '20px',
+                  left: '360px',
+                  right: '20px',
+                  padding: '15px 20px',
+                  zIndex: 10,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '12px'
+                }}
+              >
+                <div style=${{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '15px' }}>
+                  <div style=${{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style=${{ fontSize: '13px', fontWeight: 600, color: 'var(--text-muted)' }}>Agent Profile:</span>
+                    <select
+                      value=${agentProfile}
+                      onChange=${e => setAgentProfile(e.target.value)}
+                      style=${{ background: 'rgba(0,0,0,0.3)', border: '1px solid var(--border-color)', padding: '6px 10px', borderRadius: '6px', color: '#fff', fontSize: '13px', cursor: 'pointer' }}
+                    >
+                      <optgroup label="Standard Profiles">
+                        <option value="Architect">Architect</option>
+                        <option value="Security Auditor">Security Auditor</option>
+                        <option value="Refactor Specialist">Refactor Specialist</option>
+                      </optgroup>
+                      ${savedChains.length > 0 && html`
+                        <optgroup label="Saved Pipelines">
+                          ${savedChains.map(c => html`
+                            <option key=${c.name} value=${`chain:${c.name}`}>Chain: ${c.name}</option>
+                          `)}
+                        </optgroup>
+                      `}
+                    </select>
+                  </div>
+                  <div style=${{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Stashed Context: <strong style=${{ color: 'var(--accent-purple)' }}>${activeStash.length} entities</strong>
+                  </div>
+                </div>
+ 
+                <form onSubmit=${runAgentAnalysis} style=${{ display: 'flex', gap: '12px', alignItems: 'flex-start', margin: 0 }}>
+                  <textarea
+                    value=${agentPrompt}
+                    onChange=${e => setAgentPrompt(e.target.value)}
+                    placeholder="Instruct the agent on the stashed context. E.g. 'Audit this for leaks', 'Suggest modular optimizations'..."
+                    rows=${2}
+                    style=${{ flex: 1, background: 'rgba(0,0,0,0.2)', border: '1px solid var(--border-color)', padding: '8px 12px', borderRadius: '6px', color: '#fff', fontSize: '13px', resize: 'none', boxSizing: 'border-box' }}
+                  />
+                  <button
+                    type="submit"
+                    disabled=${loading || (!agentPrompt.trim() && !agentProfile.startsWith('chain:'))}
+                    style=${{ background: 'var(--accent-pink)', color: '#fff', padding: '12px 20px', borderRadius: '6px', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '13px', display: 'flex', alignItems: 'center', gap: '8px', transition: 'opacity 0.2s', alignSelf: 'stretch' }}
+                  >
+                    ${loading ? html`<span className="pulse-glow">Analyzing...</span>` : 'Run Agent Analysis'}
+                  </button>
+                </form>
+
+                ${agentOutput && html`
+                  <div style=${{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style=${{ fontSize: '12px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                      Agent Execution Response
+                    </div>
+                    <pre
+                      style=${{
+                        margin: 0,
+                        padding: '12px 16px',
+                        background: 'rgba(0,0,0,0.4)',
+                        border: '1px solid var(--border-color)',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                        color: '#f3f4f6',
+                        maxHeight: '120px',
+                        overflowY: 'auto',
+                        whiteSpace: 'pre-wrap',
+                        fontFamily: "'JetBrains Mono', monospace",
+                        lineHeight: '1.5'
+                      }}
+                    >
+                      ${agentOutput}
+                    </pre>
+                  </div>
+                `}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      // Mount the React Application
+      const root = createRoot(document.getElementById('root'));
+      root.render(html`<${React.StrictMode}><${App} /><//>`);
+    </script>
+  </body>
+</html>
