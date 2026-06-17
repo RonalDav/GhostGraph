@@ -1,49 +1,61 @@
 # GhostGraph 👻🕸️
 
-**GhostGraph is purpose built for solving code dependency webs and strives to be the go to tool for software engineers to understand and analyze codebases with custom agent flows.**
+> ⚠️ **Work in Progress:** GhostGraph is currently an active experiment and prototype. It has bugs, incomplete edge cases, and rough edges. Play around with it, run it locally, and help make it better by telling me what should be handled next before a more open release!
 
-GhostGraph is an interactive, lightweight developer tool designed to map codebases deterministically and orchestrate multi-agent LLM analysis pipelines directly from your browser (no internet required). By compiling static code definitions and runtime execution traces into visual graph topologies, GhostGraph enables you to quickly understand codebase dependencies and use custom agent pipelines to ask questions about your codebase the way you want to ask them. 
+GhostGraph is a lightweight developer tool designed to map codebases and orchestrate multi-agent LLM analysis pipelines directly from your browser (local connections only). 
 
----
-
-## 🚀 Key Features
-
-* **Visual Code Map**: Displays code dependencies, module imports, and function signatures in an interactive force-directed graph canvas powered by React Flow.
-* **Chain Builder**: Connect agent nodes, context tools, text slicers, and output nodes graphically to design custom analysis chains.
-* **Runtime Trace Ingestion**: Parses JSON or text-based agent execution traces and maps them directly onto the code canvas to track how agents interact with your files.
-* **Seed Presets**: Includes default agent pipeline flows ready to run out of the box.
+The philosophy of the project is to minimize overhead. No build steps, no dependency hell—just pure web standards and Python standard libraries. This has the nice side effect of making the tool very easy to deploy and run locally.
 
 ---
 
-## 🛠️ Requirements & Setup
+## 📸 Visual Examples
 
-GhostGraph has minimal dependencies:
-* **Python 3.x**
-* **A modern web browser**
-* **Local or Remote LLM Endpoint** (such as [Ollama](https://ollama.com) running on port `11434` or [vLLM](https://github.com/vllm-project/vllm) / OpenAI compatible API running on port `8000`).
+Here is what GhostGraph looks like in action:
 
-### Running Locally
+### 1. Code Connectivity Graph
+*Mapping out local backend files and function dependencies (this example is from this project with a test repo inside it that is separated as there are no relationships between the two):*
+![Code Connectivity Graph](images/code_map_example.png)
 
-1. **Start the Backend Server**:
+### 2. Default Agent Flow
+*Connecting context stashes, text slicers, and LLM nodes in the Chain Builder:*
+![Default Agent Flow](images/agent_chain_example.png)
+
+---
+
+## 🍃 (Nearly) Zero-Dependency Setup
+
+To keep things as clean and lightweight as possible:
+- **Zero npm Install**: The frontend runs entirely on browser-native ESM (using `<script type="importmap">` and fetching React & React Flow via `esm.sh`). There is no build step, no `package.json`, and no `node_modules` directory.
+- **Zero pip Install**: The backend gateway is written in pure Python using only standard built-in libraries (such as `http.server`, `urllib.request`, and `ast`). No external python packages are required.
+
+### Quick Start
+
+1. **Start the backend server**:
    ```bash
    python3 backend/server.py
    ```
-   *By default, this runs on `http://127.0.0.1:8080` and creates your local workspace directory `.local-understand` to persist graphs, logs, and presets.*
+   *Runs on `http://127.0.0.1:8080` and stores local configurations in `.local-understand/`.*
 
-2. **Serve the Frontend Canvas**:
+2. **Serve the frontend**:
    ```bash
    python3 -m http.server 5173 --directory frontend --bind 127.0.0.1
    ```
    *Serves the ESM web interface on `http://127.0.0.1:5173`.*
 
-3. **Open in Browser**:
+3. **Open in your browser**:
    Navigate to [http://127.0.0.1:5173](http://127.0.0.1:5173).
 
 ---
 
-## 🗺️ System Topology
+## 🛠️ Requirements
 
-For detailed port configurations and security posture, refer to the [architecture.md](file:///home/fcon/Research/symphonyPort/architecture.md) document. A mirror of the codebase exports can be found in the [ARCHITECTURE_MIRROR.md](file:///home/fcon/Research/symphonyPort/ARCHITECTURE_MIRROR.md) map.
+- **Python 3.x**
+- **A modern web browser**
+- **A local LLM endpoint** (such as [Ollama](https://ollama.com) running on port `11434` or [vLLM](https://github.com/vllm-project/vllm) / OpenAI compatible API running on port `8000`).
+
+---
+
+## 🗺️ System Topology & Architecture
 
 ```mermaid
 graph TD
@@ -51,28 +63,12 @@ graph TD
     Backend <--> LLM["vLLM / Ollama API (Port 8000/11434)"]
 ```
 
----
-
-## ⚠️ Lingering Problems & Roadmap Notes
-
-
-* **Custom Model Configuration**: Currently has some compatibility with local vLLM models/Ollama endpoints on standard local ports, though support for public APIs needs to be verified.
-* **Async Scanning Blockers**: Repository scans execute synchronously inside request threads; large repositories may trigger timeouts depending on standard HTTP library response speeds. Workaround: start with a smaller subfolder of a repository for testing. 
-* **Validation of Connectivity**: Further work is needed to ensure the parsing tools correctly extract all connectivity information and that the visual representation of the graph accurately reflects the codebase.
-* **Compatibility**: GhostGraph has not been checked on systems outside of WSL2 yet. 
-* **Code Accessibility**: GhostGraph is meant to make codebases more accessible, yet it lacks sufficient tooling for directly observing the code segment of interest.
-* **Custom Agent Transparency**: In order to make GhostGraph agent tooling more effective, it will need to be more transparent, showing what the custom agents are doing, what inputs they are using, and enabling the user interventions feature to work correctly. 
-
+For detailed configurations, security posture, and exports, check out [architecture.md](architecture.md) and [ARCHITECTURE_MIRROR.md](ARCHITECTURE_MIRROR.md).
 
 ---
-## ⚖️ Licensing & Commercial Use
 
-This project is dual-licensed to support both open-source innovation and independent creator (student) rights:
+## 🤝 Contributing & Feedback
 
-1. **Open-Source & Individual Use:** This project is licensed under the **GNU AGPLv3**. It is 100% free for students, hobbyists, researchers, and open-source contributors to run locally, modify, and explore. 
-2. **Commercial & Enterprise Use:** The AGPLv3 copyleft provisions apply to all network-hosted, cloud, or closed-source enterprise applications. If you are a company looking to integrate this static code-graph parser, multi-agent chain orchestration, or semantic codebase analysis engine into a proprietary product or commercial workflow, **the AGPLv3 terms apply unless a commercial license is granted.**
+Since this is a work in progress, I would love your feedback! If you run into issues (e.g. custom model configuration issues, scan timeouts on very large repositories), communicate it in any way you deem appropriate such as via email: davies. notfound@osu.edu.
 
-### 💼 Open-Source Teams & Recruiters
-I am an advocate for open-source AI infrastructure and code-intelligence tooling! I built this architecture to demonstrate modular agent pipeline execution, AST-based dependency mapping, and interactive graph visualizations that I believe are a critical component of the next generation of AI-driven software development.
-
-If your team is working on similar code-graph mapping or agent/orchestration frameworks and you are interested in how I mapped this out, **I am actively seeking internships or full-time roles in AI** and would love to walk you through the system design. Let's chat: davies.notfound at osu.edu.
+License: Currently licensed under GNU AGPLv3. Yes, it's a tight license for a janky tool. Consider it a friction layer while I clean up the code and make it better for more languages.
